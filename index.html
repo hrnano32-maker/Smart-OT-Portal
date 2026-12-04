@@ -487,6 +487,20 @@
 
     <!-- ==================== VIEW: EMPLOYEE MOBILE SELF-SIGN & OT WALLET (NATIVE APP STYLE) ==================== -->
     <section id="view-empsign" class="hidden min-h-screen bg-slate-100 flex flex-col">
+      <!-- Full-Screen Success Checkmark Popup -->
+      <div id="empsign-success-popup" class="hidden fixed inset-0 z-50 bg-emerald-600/95 backdrop-blur-xs flex items-center justify-center p-6 transition-opacity duration-300">
+        <div class="text-center text-white space-y-4 max-w-xs w-full">
+          <div class="w-24 h-24 mx-auto rounded-full bg-white text-emerald-600 flex items-center justify-center shadow-2xl">
+            <i data-lucide="check" class="w-14 h-14 stroke-[3]"></i>
+          </div>
+          <div>
+            <h3 id="txt-success-popup-title" class="text-2xl font-extrabold">เซ็นต์ชื่อเรียบร้อย!</h3>
+            <p id="txt-success-popup-sub" class="text-sm text-emerald-100 mt-1">บันทึกลายเซ็นต์เข้าใบโอทีแล้ว</p>
+          </div>
+          <div id="success-popup-sig-preview" class="bg-white rounded-2xl p-3 inline-flex justify-center shadow-lg"></div>
+        </div>
+      </div>
+
       <!-- Loading Overlay -->
       <div id="empsign-loading-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-6">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 px-6 py-5 max-w-xs w-full text-center space-y-3">
@@ -1271,7 +1285,7 @@
       }
     }
 
-    async function cloudPost(payload) {
+    async function cloudPost(payload, silentError = false) {
       if (!state.gasUrl || !state.gasUrl.startsWith("https://")) return { ok: true, localOnly: true };
       try {
         // Use text/plain to avoid CORS preflight with Google Apps Script Web Apps
@@ -1287,7 +1301,7 @@
         state.cloudConnected = true;
         return data;
       } catch (err) {
-        showToast("เกิดข้อผิดพลาดในการซิงก์ Google Sheets: " + err.message, "error");
+        if (!silentError) showToast("เกิดข้อผิดพลาดในการซิงก์ Google Sheets: " + err.message, "error");
         return { ok: false, error: err.message };
       }
     }
@@ -2557,7 +2571,7 @@
       document.getElementById("btn-download-deploy-html").addEventListener("click", () => {
         const url = document.getElementById("input-gas-url").value.trim() || state.gasUrl;
         // Close all modals & clear toasts BEFORE snapshotting outerHTML so downloaded index.html opens clean!
-        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay"].forEach(mid => {
+        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
           const el = document.getElementById(mid);
           if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
         });
@@ -3268,12 +3282,23 @@
 
         setEmpSignLoading(true);
         try {
-          await cloudPost({ action: "save_signature", date: targetDate, empId: state.activeEmpSignId, dataUrl, signedAt: nowIso });
+          await cloudPost({ action: "save_signature", date: targetDate, empId: state.activeEmpSignId, dataUrl, signedAt: nowIso }, true);
           state.mobileSignatures[`${targetDate}|${state.activeEmpSignId}`] = { dataUrl, signedAt: nowIso };
           if (activeTarget.row) activeTarget.row.sigDataUrl = dataUrl;
           saveState();
-          showToast(t("toastSigned"), "success");
           renderEmpSignView();
+          // Show full-screen green checkmark popup, then auto-hide cleanly
+          const pop = document.getElementById("empsign-success-popup");
+          document.getElementById("txt-success-popup-title").textContent = state.lang === "my" ? "လက်မှတ်ထိုးပြီးပါပြီ!" : "เซ็นต์ชื่อเรียบร้อย!";
+          document.getElementById("txt-success-popup-sub").textContent = state.lang === "my" ? "OT ဖောင်ထဲသို့ သိမ်းဆည်းပြီးပါပြီ" : "บันทึกลายเซ็นต์เข้าใบโอทีแล้ว";
+          document.getElementById("success-popup-sig-preview").innerHTML = `<img src="${dataUrl}" alt="sig" class="h-16 object-contain" />`;
+          pop.classList.remove("hidden");
+          pop.style.opacity = "1";
+          if (window.lucide) lucide.createIcons();
+          setTimeout(() => {
+            pop.style.opacity = "0";
+            setTimeout(() => { pop.classList.add("hidden"); pop.style.opacity = "1"; }, 300);
+          }, 1600);
         } finally {
           setEmpSignLoading(false);
         }
@@ -3326,7 +3351,7 @@
       }
       renderAll();
     });
-    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay"].forEach(mid => {
+    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
       const el = document.getElementById(mid);
       if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
     });
