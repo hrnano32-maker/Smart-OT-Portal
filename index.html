@@ -453,6 +453,10 @@
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
               <span>ดาวน์โหลดรายชื่อ (.csv)</span>
             </button>
+            <button id="btn-open-add-dept" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="folder-plus" class="w-4 h-4"></i>
+              <span>เพิ่มแผนกใหม่</span>
+            </button>
             <button id="btn-open-add-emp" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>เพิ่มพนักงานเข้าฐานข้อมูล</span>
@@ -751,13 +755,20 @@
       <div class="p-4 space-y-3">
         <input id="cross-search-input" type="text" placeholder="พิมพ์รหัสพนักงาน หรือ ชื่อ เพื่อค้นหาจากทุกแผนก..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600" />
         <div id="cross-search-results" class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl"></div>
-        <div class="pt-2 border-t border-slate-100">
-          <p class="text-xs font-semibold text-slate-600 mb-2">หรือเพิ่มรายชื่อชั่วคราว (กรณีไม่มีในระบบ):</p>
-          <div class="grid grid-cols-3 gap-2">
-            <input id="temp-emp-id" type="text" placeholder="รหัส (เช่น 30999)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
-            <input id="temp-emp-name" type="text" placeholder="ชื่อ-สกุล" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
-            <button id="btn-add-temp-emp" type="button" class="rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 px-2.5 py-1.5">เพิ่มเข้าใบนี้</button>
+        <div class="pt-3 border-t border-slate-200 space-y-2.5 bg-indigo-50/50 -mx-4 px-4 pb-2">
+          <p class="text-xs font-bold text-indigo-900">ยังไม่พบชื่อในระบบ? เพิ่มรหัสและชื่อพนักงานใหม่ที่นี่:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="temp-emp-id" type="text" placeholder="รหัสพนักงาน (เช่น 30999)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+            <input id="temp-emp-name" type="text" placeholder="ชื่อ-สกุล (เช่น นาย สมชาย ใจดี)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
           </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="temp-emp-job" type="text" placeholder="รายละเอียดงาน (ไม่บังคับ)" class="flex-1 min-w-[160px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+            <button id="btn-add-temp-emp" type="button" class="rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 px-4 py-2 transition whitespace-nowrap">เพิ่มเข้าใบโอที</button>
+          </div>
+          <label class="inline-flex items-center gap-2 text-[11px] text-slate-700 font-medium cursor-pointer">
+            <input id="chk-save-temp-master" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+            <span>บันทึกเข้าฐานข้อมูลแผนกนี้ด้วย (ครั้งหน้าจะได้ขึ้นชื่ออัตโนมัติ)</span>
+          </label>
         </div>
       </div>
     </div>
@@ -782,8 +793,27 @@
     </div>
   </div>
 
+
+  <!-- ==================== MODAL: ADD NEW DEPARTMENT ==================== -->
+  <div id="modal-add-dept" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i data-lucide="folder-plus" class="w-4 h-4 text-indigo-600"></i>
+          <span>เพิ่มแผนกใหม่</span>
+        </h3>
+        <button id="btn-close-add-dept" type="button" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div>
+        <label for="input-standalone-dept" class="block text-xs font-semibold text-slate-600 mb-1">ชื่อแผนก / ฝ่ายใหม่</label>
+        <input id="input-standalone-dept" type="text" placeholder="เช่น ซ่อมบำรุง, PD2, แพ็คกิ้ง" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+      </div>
+      <button id="btn-save-standalone-dept" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">บันทึกแผนกใหม่</button>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: ADD NEW MASTER EMPLOYEE ==================== -->
-  <div id="modal-add-emp" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+  <div id="modal-add-emp", "modal-add-dept" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="add-emp-modal-title" class="font-bold text-slate-900 text-base">เพิ่มพนักงานใหม่เข้าฐานข้อมูล</h3>
@@ -914,7 +944,8 @@
       "Production /MC",
       "QA,QC",
       "สโตร์ Subpart",
-      "ASSY MAS. 4W"
+      "ASSY MAS. 4W",
+      "Production /CL"
     ];
 
     const DEFAULT_SHIFT_BY_DEPT = {
@@ -923,7 +954,8 @@
       "Production /MC": { start: "17:15", end: "20:15" },
       "QA,QC": { start: "17:15", end: "20:15" },
       "สโตร์ Subpart": { start: "17:15", end: "20:15" },
-      "ASSY MAS. 4W": { start: "17:15", end: "22:15" }
+      "ASSY MAS. 4W": { start: "17:15", end: "22:15" },
+      "Production /CL": { start: "17:15", end: "20:15" }
     };
 
     const INITIAL_EMPLOYEES = [
@@ -963,7 +995,7 @@
       { id: "30318", name: "นาย ซอเอโท", dept: "Production /MC", defaultJob: "หักกระจก", sigText: "Aye" },
       { id: "30353", name: "นาย ไซจอจอ", dept: "Production /MC", defaultJob: "หยิบกระจกใส่เตาตัด", sigText: "Sai" },
       { id: "30368", name: "นาย คองปีเพียว", dept: "Production /MC", defaultJob: "ดูดกระจก", sigText: "Kaung" },
-      { id: "30149", name: "นาย ซอ", dept: "Production /MC", defaultJob: "ตรวจสอบก่อนเคลือบ", sigText: "Zaw" },
+      { id: "30149", name: "นาย ซอ", dept: "Production /CL", defaultJob: "Control ห้องเคลือบ/วัดค่าสะท้อนแสง", sigText: "Zaw" },
       { id: "30333", name: "นาย ลินทู", dept: "Production /MC", defaultJob: "ยกจิ๊ก", sigText: "Lin" },
       { id: "30257", name: "นาย ตุนาย", dept: "Production /MC", defaultJob: "ยกจิ๊ก", sigText: "Naing" },
       { id: "30268", name: "นาย เกทพา", dept: "Production /MC", defaultJob: "ปล่อยสี", sigText: "Kha" },
@@ -985,7 +1017,12 @@
       // ASSY MAS. 4W (3)
       { id: "10506", name: "น.ส. อรุณี สอนวงษ์", dept: "ASSY MAS. 4W", defaultJob: "Inspection ตรวจสอบ", sigText: "อรุณี" },
       { id: "30070", name: "น.ส. ทุย", dept: "ASSY MAS. 4W", defaultJob: "Inspection ตรวจสอบ", sigText: "ทุย" },
-      { id: "30315", name: "นาย จอลิน", dept: "ASSY MAS. 4W", defaultJob: "Assembly", sigText: "Lin" }
+      { id: "30315", name: "นาย จอลิน", dept: "ASSY MAS. 4W", defaultJob: "Assembly", sigText: "Lin" },
+
+      // Production /CL (4 including 30149)
+      { id: "30221", name: "นาย อ่าว", dept: "Production /CL", defaultJob: "ตัดแบ่ง", sigText: "อ่าว" },
+      { id: "30376", name: "น.ส. ยามินซูอ่าว", dept: "Production /CL", defaultJob: "ตรวจสอบท้ายไลน์", sigText: "Su" },
+      { id: "30113", name: "น.ส. ตา", dept: "Production /CL", defaultJob: "ตรวจสอบท้ายไลน์", sigText: "ตา" }
     ];
 
     const THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
@@ -2644,7 +2681,7 @@
       document.getElementById("btn-download-deploy-html").addEventListener("click", () => {
         const url = document.getElementById("input-gas-url").value.trim() || state.gasUrl;
         // Close all modals & clear toasts BEFORE snapshotting outerHTML so downloaded index.html opens clean!
-        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
+        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
           const el = document.getElementById(mid);
           if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
         });
@@ -2924,26 +2961,43 @@
         renderCrossDeptSearch();
         renderCreateView();
       });
-      document.getElementById("btn-add-temp-emp").addEventListener("click", () => {
+      document.getElementById("btn-add-temp-emp").addEventListener("click", async () => {
         const id = document.getElementById("temp-emp-id").value.trim();
         const name = document.getElementById("temp-emp-name").value.trim();
+        const jobVal = (document.getElementById("temp-emp-job").value || "").trim();
+        const saveToMaster = document.getElementById("chk-save-temp-master").checked;
         if (!id || !name) {
           showToast("กรุณากรอกรหัสและชื่อ-สกุลพนักงาน", "warning");
           return;
         }
-        const s = document.getElementById("input-default-start").value || "17:15";
+        if (state.currentDraft.rows.some(r => String(r.id) === String(id))) {
+          showToast("รหัสพนักงานนี้อยู่ในใบโอทีนี้แล้ว", "warning");
+          return;
+        }
+        const st = document.getElementById("input-default-start").value || "17:15";
         const en = document.getElementById("input-default-end").value || "20:15";
+        const curDept = state.currentDraft.dept;
+        const finalJob = jobVal || `ปฏิบัติงานแผนก ${curDept}`;
+
+        if (saveToMaster && !state.employees.some(e => String(e.id) === String(id))) {
+          const newEmp = { id, name, dept: curDept, defaultJob: finalJob, sigText: name.split(" ").pop() };
+          await cloudPost({ action: "add_employee", employee: newEmp }, true);
+          state.employees.push(newEmp);
+        }
+
         state.currentDraft.rows.push({
-          id, name, homeDept: "ต่างแผนก/ชั่วคราว", sigText: name.split(" ").pop(),
-          start: s, end: en, hours: calcHours(s, en),
-          job: `ช่วยงานแผนก ${state.currentDraft.dept}`,
-          doOT: true, isCrossDept: true
+          id, name, homeDept: saveToMaster ? curDept : "ต่างแผนก/ชั่วคราว", sigText: name.split(" ").pop(),
+          start: st, end: en, hours: calcHours(st, en),
+          job: finalJob,
+          doOT: true, isCrossDept: !saveToMaster
         });
+        saveState();
         document.getElementById("temp-emp-id").value = "";
         document.getElementById("temp-emp-name").value = "";
+        document.getElementById("temp-emp-job").value = "";
         document.getElementById("modal-cross-dept").classList.add("hidden");
         document.getElementById("modal-cross-dept").classList.remove("flex");
-        showToast(`เพิ่ม ${name} เข้าใบโอทีแล้ว`, "success");
+        showToast(saveToMaster ? `เพิ่ม ${name} เข้าใบโอทีและบันทึกเข้าแผนก ${curDept} แล้ว` : `เพิ่ม ${name} เข้าใบโอทีแล้ว`, "success");
         renderCreateView();
       });
 
@@ -3073,7 +3127,7 @@
           document.getElementById("new-emp-job").value = emp.defaultJob || "";
           document.getElementById("new-dept-name").value = "";
           document.getElementById("new-dept-box").classList.add("hidden");
-          const m = document.getElementById("modal-add-emp");
+          const m = document.getElementById("modal-add-emp", "modal-add-dept");
           m.classList.remove("hidden");
           m.classList.add("flex");
           return;
@@ -3101,6 +3155,38 @@
           );
         }
       });
+      document.getElementById("btn-open-add-dept").addEventListener("click", () => {
+        document.getElementById("input-standalone-dept").value = "";
+        const m = document.getElementById("modal-add-dept");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+        document.getElementById("input-standalone-dept").focus();
+      });
+      document.getElementById("btn-close-add-dept").addEventListener("click", () => {
+        document.getElementById("modal-add-dept").classList.add("hidden");
+        document.getElementById("modal-add-dept").classList.remove("flex");
+      });
+      function saveStandaloneDept() {
+        const name = document.getElementById("input-standalone-dept").value.trim();
+        if (!name) {
+          showToast("กรุณาระบุชื่อแผนกใหม่", "warning");
+          return;
+        }
+        if (getAllDepartments().includes(name)) {
+          showToast("มีชื่อแผนกนี้อยู่ในระบบแล้ว", "warning");
+          return;
+        }
+        state.customDepartments.push(name);
+        saveState();
+        document.getElementById("modal-add-dept").classList.add("hidden");
+        document.getElementById("modal-add-dept").classList.remove("flex");
+        showToast(`เพิ่มแผนก "${name}" เรียบร้อยแล้ว`, "success");
+        renderAll();
+      }
+      document.getElementById("btn-save-standalone-dept").addEventListener("click", saveStandaloneDept);
+      document.getElementById("input-standalone-dept").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") saveStandaloneDept();
+      });
       document.getElementById("btn-open-add-emp").addEventListener("click", () => {
         state.editingEmpId = null;
         document.getElementById("add-emp-modal-title").textContent = "เพิ่มพนักงานใหม่เข้าฐานข้อมูล";
@@ -3115,7 +3201,7 @@
           `<option value="__NEW_DEPT__">+ เพิ่มแผนกใหม่...</option>`;
         document.getElementById("new-dept-name").value = "";
         document.getElementById("new-dept-box").classList.add("hidden");
-        const m = document.getElementById("modal-add-emp");
+        const m = document.getElementById("modal-add-emp", "modal-add-dept");
         m.classList.remove("hidden");
         m.classList.add("flex");
       });
@@ -3130,8 +3216,8 @@
       });
       document.getElementById("btn-close-add-emp").addEventListener("click", () => {
         state.editingEmpId = null;
-        document.getElementById("modal-add-emp").classList.add("hidden");
-        document.getElementById("modal-add-emp").classList.remove("flex");
+        document.getElementById("modal-add-emp", "modal-add-dept").classList.add("hidden");
+        document.getElementById("modal-add-emp", "modal-add-dept").classList.remove("flex");
       });
       document.getElementById("btn-save-new-emp").addEventListener("click", async () => {
         const id = document.getElementById("new-emp-id").value.trim();
@@ -3168,8 +3254,8 @@
             if (idx !== -1) state.employees[idx] = updatedEmp;
             state.editingEmpId = null;
             saveState();
-            document.getElementById("modal-add-emp").classList.add("hidden");
-            document.getElementById("modal-add-emp").classList.remove("flex");
+            document.getElementById("modal-add-emp", "modal-add-dept").classList.add("hidden");
+            document.getElementById("modal-add-emp", "modal-add-dept").classList.remove("flex");
             showToast(`บันทึกการแก้ไขข้อมูล ${name} ขึ้น Google Sheets เรียบร้อย`, "success");
             renderAll();
             return;
@@ -3189,8 +3275,8 @@
         document.getElementById("new-emp-id").value = "";
         document.getElementById("new-emp-name").value = "";
         document.getElementById("new-emp-job").value = "";
-        document.getElementById("modal-add-emp").classList.add("hidden");
-        document.getElementById("modal-add-emp").classList.remove("flex");
+        document.getElementById("modal-add-emp", "modal-add-dept").classList.add("hidden");
+        document.getElementById("modal-add-emp", "modal-add-dept").classList.remove("flex");
         showToast(`เพิ่ม ${name} เข้าแผนก ${dept} เรียบร้อย`, "success");
         renderAll();
         } finally {
@@ -3433,7 +3519,7 @@
       }
       renderAll();
     });
-    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
+    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
       const el = document.getElementById(mid);
       if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
     });
