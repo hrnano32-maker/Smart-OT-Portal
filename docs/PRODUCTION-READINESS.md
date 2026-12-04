@@ -1,36 +1,34 @@
-# Smart-OT-Portal: readiness review (2026-12-04)
+# Smart OT Portal V2 — คู่มือเปิดใช้งานและทดสอบ
 
-## ห้าม Merge/Deploy จนกว่าจะผ่านรายการด้านล่าง
+รุ่นนี้แทนที่หน้าเดิมด้วย UI ที่ไม่ฝังรายชื่อจริงหรือ PIN และเพิ่ม backend/Code.gs ใหม่. ใช้ GitHub Pages + Google Sheets/Apps Script เดิมในเชิงสถาปัตยกรรม แต่ไม่ต่อกับ deployment เดิมอัตโนมัติ เพราะโค้ด Apps Script เดิมไม่สามารถตรวจสอบได้จาก repository. ไม่ย้ายข้อมูลเก่าโดยอัตโนมัติ.
 
-ชุดแก้ไขนี้เป็น frontend hardening สำหรับทดสอบ ไม่ใช่ระบบ production ที่ปลอดภัยครบถ้วน. Google Apps Script (GAS) ที่ deploy อยู่ไม่ได้อยู่ใน repository นี้ และยังไม่ได้ตรวจหรือแก้โค้ดฝั่งนั้น. หน้า employee ถูกระงับชั่วคราวเพื่อป้องกันการรายงานลายเซ็นสำเร็จเฉพาะเครื่อง. HR login ต้องได้ผลตอบกลับ {ok:true,verified:true} จาก action verify_hr ซึ่งต้อง implement ฝั่ง GAS ก่อน.
+## ติดตั้งฐานข้อมูลทดสอบครั้งเดียว (เจ้าของบัญชี Google)
 
-## P0: Backend & privacy prerequisites
+1. สร้าง Google Spreadsheet **ใหม่และเป็นส่วนตัว** ชื่อ Smart OT V2. ห้ามเปิดแชร์ Anyone with the link สำหรับไฟล์ฐานข้อมูล. เปิด Extensions > Apps Script.
+2. วางโค้ดจาก backend/Code.gs ใน Code.gs. ตั้ง timezone Asia/Bangkok ใน Project settings; manifest ตัวอย่างอยู่ที่ backend/appsscript.json.
+3. เปิด Spreadsheet ไว้และรัน setupPortal จากตัวแก้ไข Apps Script. อนุมัติสิทธิ์ Google ตามที่ระบบร้องขอ. จะสร้าง OT_Employees_v2, OT_Records_v2, OT_Signatures_v2 พร้อม header. ถ้า dialog ไม่แสดง ให้ตรวจว่าเป็น container-bound script และเปิด spreadsheet ในบัญชีเจ้าของ.
+4. รัน issueAccount เพื่อสร้างบัญชี HR (role: hr). เก็บ username/password ที่แสดงเป็นความลับ. สร้างบัญชี supervisor รายบุคคลโดยระบุชื่อแผนกให้ตรงทะเบียน; employee ต้องเพิ่มทะเบียนก่อนแล้วระบุรหัสพนักงาน. เปลี่ยนรหัสโดยรัน issueAccount ซ้ำและยืนยัน, ระงับบัญชีด้วย disableAccount. รหัสเป็นแบบสุ่มความยาวสูง ไม่มี PIN ในหน้าเว็บ.
+5. Deploy > New deployment > Web app. Execute as: Me; Who has access: Anyone (หากนโยบาย Google อนุญาต). เฉพาะ endpoint เว็บที่เปิดให้เข้าถึงได้ ไม่ใช่ Spreadsheet. ทุก API ยกเว้น health/login ต้องใช้ session ที่ตรวจสิทธิ์; doGet ไม่คืนข้อมูลพนักงาน. ตรวจ deployment จากบัญชีอื่น. หาก Workspace ไม่อนุญาต anonymous access ให้หยุดและใช้แนวทางยืนยันตัวตนขององค์กรแทน.
+6. คัดลอก URL ที่ลงท้าย /exec ไปใส่ในหน้า Smart OT V2 > ตั้งค่าการเชื่อมต่อ (HR). URL นี้ไม่ใช่รหัสผ่าน แต่ควรกำหนด DEFAULT_ENDPOINT ใน index.html จาก deployment ที่ยืนยันแล้วเพื่อให้ทุกเครื่องเปิดลิงก์เดียวกันได้. ระหว่างทดสอบอย่าส่งข้อมูลพนักงานจริงไปยัง URL ที่ไม่ได้ยืนยัน.
+7. เข้าด้วยบัญชี HR เพิ่มทะเบียนพนักงานจำลองก่อน. สร้าง supervisor A, B และ employee แล้วทดสอบการทำงานครบตามขั้นตอนด้านล่าง. ยืนยันงวดจริงกับ HR ก่อน import ข้อมูล. ไม่ใช้ข้อมูลจาก Git history เป็นแหล่ง master.
 
-- เปลี่ยน PIN HR เดิมทันที; ตรวจสอบการเข้าถึง Google Sheets และ GAS deployment. แยก authentication จากข้อมูล public. ใช้บัญชีรายบุคคลหรือระบบ login ของบริษัท, จำกัดสิทธิ์ตาม role และ department, เก็บ credentials ฝั่ง server เท่านั้น, มี rate limit/session expiry.
-- ตรวจทุกคำสั่งใน GAS ไม่ใช่เชื่อ role/PIN จาก browser: verify_hr, submit_sheet, hr_update_sheet, hr_approve_sheet, delete_sheet, add_employee, update_employee, delete_employee, seed_employees. verify_hr เป็น compatibility step ไม่ใช่การทดแทน authorization ของทุก endpoint.
-- GET ปัจจุบันส่ง employee roster และ sheets ทั้งหมด; ต้องเปลี่ยนเป็น authenticated, role-scoped reads: supervisor เฉพาะแผนกและค้นผู้ช่วยแบบจำกัดข้อมูล, HR ทั้งบริษัท, employee เฉพาะตัวเอง. ห้ามใช้รหัสพนักงานอย่างเดียวเป็น password.
-- ป้องกันการส่งซ้ำพร้อมกันด้วย LockService และ idempotency ของ sheetId; ตรวจ employee/date และช่วงเวลาทับซ้อนข้ามแผนกใน lock ก่อนเขียน. การส่งซ้ำหลัง timeout ต้องคืนผลเดิมหรือ conflict โดยไม่เพิ่มแถว. Branch นี้บล็อกคนเดียวกันวันเดียวกันแบบ conservative รวมใบเสริม; HR ต้องกำหนดนโยบายกะหลายช่วงก่อนเปลี่ยนเป็น overlap validation.
-- ใช้ server time, timezone Asia/Bangkok; คำนวณชั่วโมง/งวดใหม่จากข้อมูลจริง ไม่เชื่อ hours/status/client timestamps. กำหนดเวลาข้ามเที่ยงคืน/เวลาพักและเพดานชั่วโมงตามนโยบาย HR.
-- สำหรับ HR edits ใช้ version/revision และ audit log (ผู้แก้ เวลา เหตุผล ค่าก่อนและหลัง); ห้ามทับใบที่มีคนอื่นแก้แล้ว. ยกเลิกใบแทนการลบถาวร.
-- Signature: รับรองโดยหัวหน้า (auto label) ไม่ใช่ลายเซ็นจากพนักงาน. ระบบมือถือใหม่ต้องตรวจ identity, sheetId + employeeId + revision, signature PNG size, consent, server timestamp, immutable audit. ห้ามใช้ date+empId อย่างเดียว. หลังแก้เวลา/สถานะให้ขอรับรองใหม่ตามนโยบาย; read-only หลังอนุมัติ.
-- ฝังข้อมูลรายชื่อ/ตัวอย่าง/PIN ใน public Git history แล้ว: ลบจาก branch ใหม่ไม่ลบ history หรือสำเนาเดิม. เจ้าของต้องประเมิน exposure, จำกัดการเข้าถึง repository และ Pages ตามความเหมาะสม, rotate credentials, ทำความสะอาด history อย่างมีแผนหลัง backup, และตรวจ deployed artifact. ห้าม publish HTML snapshot จาก browser.
-- Escape ทุกค่าที่มาจากผู้ใช้/ฐานข้อมูลก่อนใช้ innerHTML; ปัจจุบันยังมี dynamic HTML sinks ต้องแก้ต่อ. ใช้ textContent / DOM APIs, CSP, pinned local dependencies.
+เอกสาร Google: https://developers.google.com/apps-script/guides/web และ https://developers.google.com/apps-script/manifest/web-app-api-executable
 
-## งวดและการปิดเงินเดือน
+## ขั้นตอนใช้งาน
 
-ข้อสมมติจากโค้ดเดิม: รายวัน 26–10 / 11–25; รายเดือน 26–25. HR ต้องยืนยันรายเดือน 26–25 หรือ 1–สิ้นเดือนก่อน production. เก็บ payType ณ วันที่ทำ OT, ไม่ย้อนไปใช้ประเภทปัจจุบันเปลี่ยนยอดเก่า; legacy records ที่ไม่มี payType ให้ตรวจทาน. สรุปทุกประเภทแบบงวดรายวันยังเป็นมุมมองรวม ไม่ใช่ export จ่ายเงินเดือน. แนะนำ export เฉพาะใบ approved ที่ตรวจ scan เข้า/ออกและ OT rate แล้ว, แยก payType, ตรวจ duplicate employee/date, รวมชั่วโมงตามอัตรา, ยืนยันยอดกับ payroll. รายการ approved ไม่ได้หมายความว่าทำ OT จริงโดยอัตโนมัติ.
+- หัวหน้าเข้าสู่ระบบเห็นทะเบียนแผนกตนเอง, เพิ่มพนักงานช่วยงานโดยค้นรหัส, ติ๊กทำ/ไม่ทำ, ตั้งเวลา, ส่งใบ. ได้สถานะ submitted หลัง server ยืนยันเท่านั้น. ร่างอยู่ในหน่วยความจำของแท็บและไม่บันทึกข้อมูลส่วนบุคคลลง localStorage; การปิด/รีโหลดอาจเสียร่าง (มี browser warning เมื่อมีการเปลี่ยน).
+- HR เปิดใบ > HR แก้ไข > ตรวจเวลา IN/OUT จริงและติ๊กตรวจสแกนแล้วสำหรับแต่ละคน > ระบุเหตุผล > บันทึก > อนุมัติ. ถ้าแก้ไขใบ approved จะกลับ submitted เพื่ออนุมัติใหม่. การยกเลิกไม่ลบข้อมูล. แถว event log เก็บทุก revision/ผู้กระทำ/เวลา/เหตุผล. ไม่แก้ event log โดยตรง.
+- พนักงานใช้บัญชีของตนเองดูเฉพาะใบที่มี OT ของตนเองและกดยืนยันรับทราบ. การยืนยันผูกกับใบ+รหัส+contentRevision. ถ้าแก้ใบต้องรับทราบใหม่. นี่คือ electronic acknowledgement ไม่ใช่ภาพลายเซ็นลายมือ; การแสดงชื่ออัตโนมัติเป็นการรับรองของผู้ส่ง ไม่ใช่การเซ็นแทนพนักงาน.
+- CSV แยก daily/monthly และส่งออกเฉพาะใบ approved ที่ตรวจเวลาจริงแล้ว โดยใช้ประเภทพนักงาน ณ วันที่สร้างใบ. เลือกงวด/แผนกให้ถูกต้องก่อน export; ตรวจเทียบโปรแกรมเงินเดือนอีกครั้ง.
+- งวดที่ใช้เป็นค่าเริ่มต้น: รายวัน 26–10 และ 11–25; รายเดือน 26–25. ถ้าบริษัทใช้รายเดือน 1–สิ้นเดือน ต้องปรับก่อนเปิดใช้งาน. ช่วง OT ข้ามเที่ยงคืนยังไม่รองรับ; จำกัด 12 ชั่วโมงต่อรายการเพื่อให้ HR ตรวจสอบ. ป้องกันพนักงานซ้ำวันเดียวกันแม้ต่างแผนก (ไม่รองรับหลายช่วงในวันเดียวกันจนกว่าจะกำหนดกฎเวลาทับซ้อน).
 
-## Checklist ก่อนเปิดใช้ (staging / ข้อมูลจำลองเท่านั้น)
+## ทดสอบก่อนใช้งานจริง (ข้อมูลจำลองเท่านั้น)
 
-1. สำรอง Google Sheets และ Apps Script; เก็บ local cache เดิมไว้สำหรับตรวจรายการที่ไม่เคยขึ้น cloud (ห้ามนำเข้าทั้งหมดโดยไม่ตรวจ).
-2. สร้าง staging GAS / Sheet แยกจากจริง, ตั้งบัญชี HR / supervisor A / supervisor B / employee. ไม่ใช้ production endpoint ทดสอบ write.
-3. PIN ผิด/ไม่มี session ถูกปฏิเสธ; supervisor แก้/ลบ/ดูใบแผนกอื่นไม่ได้ทั้งหน้าเว็บและ API; employee เห็นเฉพาะตนเอง.
-4. ทดสอบสองเครื่องส่งพร้อมกันและ retry หลัง timeout, คนเดิมต่างแผนก, duplicate id, ใบเสริมไม่ซ้ำ, วันที่ 10/11/25/26 และข้ามปี, 17:15–20:15 = 3, 17:15–22:15 = 5, เวลาผิด/ข้ามวัน.
-5. ตัดอินเทอร์เน็ตก่อนส่ง: ต้องไม่แจ้งสำเร็จ; sync ระหว่างกรอกต้องไม่ทำรายการหาย. Reload/เปลี่ยนแผนกขณะมีร่างยังต้องเพิ่ม confirmation/persistence ที่ปลอดภัยก่อน production.
-6. HR แก้และอนุมัติ, ตรวจ audit log, ทดสอบ 2 HR แก้พร้อมกัน. Employee signing บน Android/iPhone ต้องปรากฏที่ HR หลัง refresh และบนเครื่องใหม่; ไม่มี local-only success.
-7. ทดสอบ export/print ด้วยข้อมูลจำลอง เทียบยอดรายวัน/รายเดือน/OT rate และรายการสแกนจริง. ตรวจสิทธิ์ Google Sheet และ PWA; ห้าม cache sensitive API responses.
-8. ผ่าน automated tests + staging UAT + backup/rollback แล้วจึง merge และ deploy. ตรวจ GitHub Actions และ deployed version. ไม่ได้ดำเนินการกับข้อมูลจริงในการ review นี้.
+- GitHub Actions รัน node --test tests/ot-readiness.test.cjs ตรวจ syntax, วันที่ไทย/งวดข้ามปี, ชั่วโมง, การยืนยันตัวตนและขอบเขตข้อมูล, การ retry, การซ้ำข้ามแผนก, revision, การอนุมัติ, การรับทราบ และ historical payType ด้วย mock Apps Script. ไม่ใช่การทดสอบจริงกับ GAS, browser หรือ Google Sheets.
+- ทดสอบ deployment จริง: Chrome desktop, Android, iPhone; login/logout, รหัสผิด, session หมดอายุ, endpoint redirect/CORS, ขาดอินเทอร์เน็ตและ retry, สองเครื่องส่งพร้อมกัน, HR แก้ไขพร้อมกัน, สิทธิ์อ่าน/เขียนข้ามแผนก, การพิมพ์, CSV, การกดรับทราบจากเครื่องอื่น.
+- ข้อมูลเดิมที่อาจอยู่ใน local cache/Google Sheets ให้สำรองและตรวจแยก; ห้าม copy event history ตัวอย่างเข้าฐานข้อมูลใหม่.
+- ตรวจ performance หลังมีข้อมูลจำนวนมาก; ปัจจุบันอ่าน event log ล่าสุดจาก Sheet ทุกครั้ง เหมาะกับการทดลอง/องค์กรขนาดเล็ก แต่ต้อง benchmark และวางแผน archive/backup โดยไม่ทำให้ประวัติหาย. CacheService session และ rate limiting เป็น best-effort; หากต้องการความพร้อมระดับสูงควรใช้ identity provider และ database ที่รองรับ transaction/monitoring มากกว่า.
+- หน้าใหม่รองรับมือถือ แต่ไม่ใช่ PWA แบบ offline install เต็มรูปแบบ, ไม่ได้คงฟอร์ม A4/โลโก้เดิมแบบ pixel-perfect, ไม่มีภาษาพม่าในรุ่นนี้ และยังไม่มี import CSV ทะเบียนจำนวนมาก. ตรวจความต้องการเหล่านี้ก่อน rollout.
+- Repository เดิม public มีข้อมูลพนักงานและ PIN ใน Git history/Pages เดิม. การลบไฟล์จาก revision ใหม่ไม่ลบประวัติหรือสำเนาเก่า: เจ้าของควร rotate PIN เดิม, ตรวจและปิด deployment เดิมที่ไม่ปลอดภัย, จำกัดการแชร์, ประเมินการล้างประวัติ Git พร้อม backup. อย่าเปิดไฟล์ Sheet ให้สาธารณะ.
 
-## Test commands
-
-Run `node --test tests/ot-readiness.test.cjs` from the repo root. Tests check inline script syntax, payroll boundary helpers, basic time validation and selected source guards; they do not prove backend authorization, actual browser UI or concurrency.
+**สถานะ:** Source code V2 และ tests อยู่ใน GitHub. ต้อง deploy Apps Script จริงและผ่าน UAT ก่อนใช้ข้อมูลพนักงานจริง. ไม่ได้แก้หรือลบ Spreadsheet เดิมในงานนี้.
