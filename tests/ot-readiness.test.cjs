@@ -33,3 +33,26 @@ test('authentication and role-scoped access',()=>{const h=harness();assert.throw
 test('server calculates hours, idempotent retries and cross-department duplicate guard',()=>{const h=harness(),d=h.sheet();d.dept='B';const s=h.send(h.a,'submit',{sheet:d}).sheet;assert.equal(s.dept,'A');assert.equal(s.rows[0].hours,3);assert.equal(h.send(h.a,'submit',{sheet:d}).replayed,true);assert.throws(()=>h.send(h.b,'submit',{sheet:h.sheet('E1')}));const dup=h.sheet('E3');dup.rows.push({...dup.rows[0]});assert.throws(()=>h.send(h.a,'submit',{sheet:dup}));const bad=h.sheet('E3');bad.rows[0].end='09:00';assert.throws(()=>h.send(h.a,'submit',{sheet:bad}));assert.equal(h.data.get('OT_Records_v2').length,2);});
 test('HR revisions, approval guard, employee acknowledgement and cancellation audit',()=>{const h=harness(),s=h.send(h.a,'submit',{sheet:h.sheet()}).sheet;assert.throws(()=>h.send(h.hr,'approve',{sheetId:s.sheetId,revision:1,reason:'check'}));const ack=h.send(h.employee,'acknowledge',{sheetId:s.sheetId,contentRevision:1,consent:true});assert.ok(ack.at);assert.equal(h.send(h.employee,'acknowledge',{sheetId:s.sheetId,contentRevision:1,consent:true}).at,ack.at);const u=h.send(h.hr,'update',{sheetId:s.sheetId,revision:1,reason:'checked scans',sheet:{...s,rows:s.rows.map(r=>({...r,actualVerified:true}))}}).sheet;assert.equal(u.revision,2);assert.throws(()=>h.send(h.hr,'update',{sheetId:s.sheetId,revision:1,reason:'stale',sheet:s}));assert.equal(h.send(h.employee,'bootstrap').sheets[0].rows[0].acknowledgedAt,null);const approved=h.send(h.hr,'approve',{sheetId:s.sheetId,revision:2,reason:'checked'}).sheet;assert.equal(approved.status,'approved');assert.equal(h.send(h.hr,'cancel',{sheetId:s.sheetId,revision:3,reason:'test'}).sheet.status,'cancelled');assert.equal(h.data.get('OT_Records_v2').length,5);});
 test('employee edits use versions and historical pay type is stable',()=>{const h=harness(),s=h.send(h.a,'submit',{sheet:h.sheet()}).sheet,e=h.send(h.hr,'bootstrap').employees.find(x=>x.id==='E1');assert.equal(e.version,1);h.send(h.hr,'save_employee',{employee:{...e,payType:'monthly'},version:e.version});assert.throws(()=>h.send(h.hr,'save_employee',{employee:e,version:1}));assert.equal(h.send(h.hr,'bootstrap').sheets[0].rows[0].payType,'daily');});
+
+test('HR registration submits even when the employee id field shadows form.id', async () => {
+  let submit, pending, saved;
+  const fields = new Map(Object.entries({id:'UAT01', name:'Sample Employee', dept:'UAT', payType:'daily', active:'on'}));
+  const form = {id:{name:'id'}, getAttribute:key => key === 'id' ? 'emp-form' : null};
+  const context = vm.createContext({
+    document:{addEventListener:(name,handler) => { if (name==='submit') submit=handler; }},
+    S:{busy:false,user:{role:'hr'},empEdit:null},
+    FormData:class { constructor(target) { assert.equal(target,form); return fields; } },
+    run:task => { pending=task(); },
+    api:async (action,payload) => { saved={action,payload}; },
+    refreshData:async () => {}, notify:() => {}
+  });
+  const start=script.indexOf("document.addEventListener('submit'");
+  const end=script.indexOf("document.addEventListener('input'",start);
+  vm.runInContext(script.slice(start,end),context);
+  submit({target:form,preventDefault(){}});
+  await pending;
+  assert.equal(saved?.action,'save_employee');
+  assert.equal(saved.payload.employee.id,'UAT01');
+  assert.equal(saved.payload.employee.active,true);
+  assert.equal(saved.payload.version,0);
+});
