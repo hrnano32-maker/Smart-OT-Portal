@@ -7,7 +7,7 @@
 <main><div id="notice" role="status" aria-live="polite"></div><div id="app"></div></main><footer>Smart OT · Asia/Bangkok · ฐานข้อมูลกลางและสิทธิ์ตามบัญชีผู้ใช้</footer>
 <script>
 'use strict';
-const DEFAULT_ENDPOINT = "";
+const DEFAULT_ENDPOINT = "https://script.google.com/macros/s/AKfycbz_rjTC0knaNc_ORHpbJ-KL3fAKqhrjStCKk7VuT5WhzIe-edmdZ1sfsszZQQuHJjA/exec";
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=v=>JSON.parse(JSON.stringify(v));
