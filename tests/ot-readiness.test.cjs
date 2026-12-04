@@ -1,7 +1,20 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const html=fs.readFileSync('index.html','utf8'),backend=fs.readFileSync('backend/Code.gs','utf8'),sign=fs.readFileSync('sign.html','utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-test('syntax and no embedded production data',()=>{new vm.Script(script);new vm.Script(backend);assert.match(html,/const DEFAULT_ENDPOINT = ""/);assert.ok(!html.includes('DEFAULT_HR_PIN'));assert.ok(!fs.existsSync('.github/workflows/index.html'));assert.match(sign,/url=\.\/index\.html/);});
+test('syntax and no embedded production data',()=>{new vm.Script(script);new vm.Script(backend);assert.ok(!html.includes('DEFAULT_HR_PIN'));assert.ok(!fs.existsSync('.github/workflows/index.html'));assert.match(sign,/url=\.\/index\.html/);});
+test('frontend accepts an unconfigured portal or a deployed Apps Script web app', () => {
+  const context = vm.createContext({URL});
+  vm.runInContext(script.slice(0, script.indexOf('async function api(')), context);
+  const {defaultEndpoint, endpointOK} = vm.runInContext(
+    '({defaultEndpoint: DEFAULT_ENDPOINT, endpointOK})', context
+  );
+  assert.equal(typeof defaultEndpoint, 'string');
+  assert.ok(defaultEndpoint === '' || endpointOK(defaultEndpoint), 'Invalid default Apps Script Web App URL');
+  const sample = 'https://script.google.com/macros/s/test-deployment/exec';
+  assert.equal(endpointOK(sample), true);
+  assert.equal(endpointOK(sample.replace('/exec', '/dev')), false);
+  assert.equal(endpointOK(sample.replace('script.google.com', 'example.com')), false);
+});
 const ui=vm.createContext({});vm.runInContext(script.slice(script.indexOf('function todayBangkok'),script.indexOf('const statusLabel')),ui);
 test('Thai date and payroll boundaries',()=>{assert.equal(ui.todayBangkok(new Date('2026-12-03T18:00:00Z')),'2026-12-04');const p=(d,t)=>ui.getPayrollPeriod(d,t).key;assert.equal(p('2026-12-10','daily'),'daily-2026-12-1');assert.equal(p('2026-12-11','daily'),'daily-2026-12-2');assert.equal(p('2026-12-25','daily'),'daily-2026-12-2');assert.equal(p('2026-12-26','daily'),'daily-2027-01-1');assert.equal(p('2026-12-26','monthly'),'monthly-2027-01-M');assert.equal(p('2027-01-25','monthly'),'monthly-2027-01-M');assert.equal(ui.calcHours('17:15','20:15'),3);assert.equal(ui.calcHours('17:15','22:15'),5);assert.equal(ui.calcHours('99:15','22:15'),0);});
 function harness(){
