@@ -1,1 +1,886 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./index.html"><title>Smart OT · พนักงาน</title></head><body><p>เข้าสู่ระบบด้วยบัญชีพนักงาน <a href="./index.html">เปิด Smart OT</a></p></body></html>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NANO OT — แอปเซ็นต์รับทราบโอทีพนักงาน</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NANO OT" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap');
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Sarabun', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .app-shell {
+      min-height: 100dvh;
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+    .safe-top {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .sig-pad {
+      touch-action: none;
+      cursor: crosshair;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell flex flex-col w-full max-w-md mx-auto bg-slate-100 sm:shadow-2xl sm:border-x sm:border-slate-200 relative">
+
+    <!-- Sticky Native App Top Bar -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md safe-top">
+      <div class="px-4 pb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-extrabold text-[11px] tracking-wider shrink-0">NANO</div>
+          <div class="min-w-0">
+            <h1 id="txt-app-title" class="text-sm font-bold leading-tight truncate">NANO OT พนักงาน</h1>
+            <p class="text-[10px] text-emerald-300 flex items-center gap-1">
+              <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="txt-sync-status">เชื่อมต่อออนไลน์</span>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-install-top" type="button" class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-bold flex items-center gap-1 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span id="txt-install-short">ติดตั้งแอป</span>
+          </button>
+          <button id="btn-refresh" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="รีเฟรช">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+          <div class="inline-flex rounded-xl bg-white/10 p-0.5 border border-white/15">
+            <button id="btn-lang-th" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">ไทย</button>
+            <button id="btn-lang-my" type="button" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">မြန်မာ</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main App Content -->
+    <main class="flex-1 px-4 py-4 space-y-4">
+
+      <!-- 1. FIRST-TIME INSTALL GATE -->
+      <section id="view-install-gate" class="hidden bg-white rounded-3xl border-2 border-indigo-600 shadow-lg p-5 space-y-4 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-900 text-white font-extrabold text-base tracking-wider flex items-center justify-center shadow-md">NANO</div>
+        <div>
+          <span id="txt-pwa-badge" class="inline-block px-3 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold mb-2">ขั้นตอนสำหรับใช้งานครั้งแรก</span>
+          <h2 id="txt-pwa-title" class="text-lg font-bold text-slate-900">ติดตั้งแอป NANO OT ลงหน้าจอมือถือ</h2>
+          <p id="txt-pwa-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">ติดตั้งครั้งเดียว ไอคอน NANO OT จะขึ้นบนหน้าจอมือถือ ครั้งต่อไปกดเปิดแอปเพื่อเซ็นต์ใบโอทีของวันนี้และเช็กยอดชั่วโมง OT ได้ทันที</p>
+        </div>
+        <button id="btn-pwa-install" type="button" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span id="txt-pwa-btn">ติดตั้งแอป NANO OT ลงมือถือทันที</span>
+        </button>
+        <div id="txt-pwa-steps" class="text-left rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs text-slate-700"></div>
+        <button id="btn-pwa-done" type="button" class="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+          เข้าสู่หน้าเซ็นต์ OT
+        </button>
+      </section>
+
+      <!-- LOADING OVERLAY CARD -->
+      <div id="loading-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-6">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 px-6 py-5 max-w-xs w-full text-center space-y-3">
+          <div class="w-10 h-10 mx-auto rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+          <div>
+            <p id="txt-loading-title" class="text-sm font-bold text-slate-900">กำลังตรวจสอบข้อมูล...</p>
+            <p id="txt-loading-sub" class="text-xs text-slate-500 mt-0.5">กรุณารอสักครู่ ระบบกำลังเชื่อมต่อข้อมูลล่าสุด</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. EMPLOYEE LOGIN SCREEN (WHEN NOT LOGGED IN) -->
+      <section id="view-login" class="space-y-4">
+        <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 shadow-lg space-y-4">
+          <div>
+            <h2 id="txt-login-title" class="text-lg font-bold">เข้าสู่ระบบพนักงาน</h2>
+            <p id="txt-login-sub" class="text-xs text-slate-300 mt-1">กรอกรหัสพนักงาน 5 หลัก เพื่อเซ็นต์รับทราบ OT และดูยอดชั่วโมงสะสมประจำงวด</p>
+          </div>
+          <div class="space-y-3">
+            <input id="input-emp-id" type="text" inputmode="numeric" placeholder="กรอกรหัสพนักงาน (เช่น 10442)" class="w-full rounded-2xl bg-white text-slate-900 px-4 py-3.5 text-lg font-bold tracking-widest text-center placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            <button id="btn-login" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base shadow-md transition">
+              เข้าสู่ระบบ
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. TAB A: TODAY'S OT SIGNING SCREEN -->
+      <section id="view-tab-sign" class="hidden space-y-4">
+        <!-- Profile Strip -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-4 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p id="txt-emp-name" class="text-base font-bold text-slate-900 truncate">-</p>
+            <p id="txt-emp-meta" class="text-xs text-slate-500 truncate">-</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="emp-paytype-pill"></div>
+            <button id="btn-logout" type="button" class="px-2.5 py-1 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">
+              <span id="txt-switch-id">เปลี่ยนรหัส</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Current Period OT KPI Summary -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-3xl bg-indigo-600 text-white p-4 shadow-sm">
+            <p id="txt-period-label" class="text-[11px] font-semibold text-indigo-100 leading-snug">งวดปัจจุบัน</p>
+            <p id="val-period-hrs" class="text-2xl font-extrabold mt-1">0 ชม.</p>
+            <p id="val-period-days" class="text-[11px] text-indigo-200 mt-0.5">0 วัน</p>
+          </div>
+          <div class="rounded-3xl bg-white border border-slate-200 p-4 shadow-xs">
+            <p id="txt-total-label" class="text-[11px] font-semibold text-slate-500">สะสมทั้งหมด</p>
+            <p id="val-total-hrs" class="text-2xl font-extrabold text-emerald-600 mt-1">0 ชม.</p>
+            <p id="val-total-days" class="text-[11px] text-slate-400 mt-0.5">0 วัน</p>
+          </div>
+        </div>
+
+        <!-- Today's OT Card -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="pen-tool" class="w-4 h-4 text-indigo-600"></i>
+              <span id="txt-today-card-title">ใบโอทีวันนี้</span>
+            </h3>
+            <span id="badge-today-status" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">-</span>
+          </div>
+
+          <!-- No OT Alert -->
+          <div id="box-no-ot" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-5 text-center space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
+              <i data-lucide="bell-ring" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p id="txt-no-ot-title" class="text-sm font-bold text-amber-900">ยังไม่มีใบโอทีของคุณในวันนี้</p>
+              <p id="txt-no-ot-desc" class="text-xs text-amber-800 mt-1 leading-relaxed">กรุณาแจ้งหัวหน้าแผนกให้สร้างใบโอทีก่อนครับ เมื่อหัวหน้าสร้างแล้วให้กดปุ่มด้านล่าง</p>
+            </div>
+            <button id="btn-recheck-ot" type="button" class="px-5 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span id="txt-recheck-btn">ตรวจสอบใบโอทีอีกครั้ง</span>
+            </button>
+          </div>
+
+          <!-- Active OT Details -->
+          <div id="box-active-ot" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5"></div>
+
+          <!-- Signature Canvas -->
+          <div id="box-sig-canvas" class="hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="txt-draw-hint" class="text-xs font-semibold text-slate-600">ใช้นิ้วเขียนลายเซ็นต์ในกรอบด้านล่าง:</span>
+              <button id="btn-clear-sig" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1">
+                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                <span id="txt-clear-sig">ล้างลายเซ็นต์</span>
+              </button>
+            </div>
+            <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white overflow-hidden">
+              <canvas id="sig-canvas" class="sig-pad w-full h-48 block"></canvas>
+            </div>
+            <button id="btn-confirm-sig" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              <span id="txt-confirm-sig">ยืนยันเซ็นต์ชื่อทำ OT</span>
+            </button>
+          </div>
+
+          <!-- Signed Preview -->
+          <div id="box-signed-done" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center space-y-2.5">
+            <p id="txt-signed-ok" class="text-xs font-bold text-emerald-800">ลงลายเซ็นต์รับทราบ OT เรียบร้อยแล้ว</p>
+            <div id="signed-img-wrap" class="flex justify-center"></div>
+            <button id="btn-resign" type="button" class="text-xs font-semibold text-indigo-700 underline">เซ็นต์ใหม่อีกครั้ง</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. TAB B: PERSONAL OT HISTORY & PERIOD BREAKDOWN -->
+      <section id="view-tab-history" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <h3 id="txt-hist-title" class="text-sm font-bold text-slate-900">ประวัติ OT รายวันของคุณ</h3>
+            <select id="select-hist-period" class="rounded-xl border border-slate-300 px-2.5 py-1 text-xs font-semibold bg-white max-w-[190px]"></select>
+          </div>
+          <div id="hist-list" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Native App Bottom Navigation Bar (Visible after Login) -->
+    <nav id="bottom-nav" class="hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-lg safe-bottom">
+      <div class="max-w-md mx-auto grid grid-cols-2">
+        <button id="tab-btn-sign" type="button" class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition">
+          <i data-lucide="pen-tool" class="w-5 h-5"></i>
+          <span id="txt-nav-sign">เซ็นต์ OT วันนี้</span>
+        </button>
+        <button id="tab-btn-history" type="button" class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition">
+          <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          <span id="txt-nav-history">ยอด OT ประจำงวด</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+  <script>
+    // =========================================================================
+    // LIVE GOOGLE SHEETS BACKEND (NANO_OT_Database)
+    // =========================================================================
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwzuKFTI-KFYt1CKWBZAWblMh20ulmlY3gDoaeNnntlF1v0ODJ93e37eHxcRIpTdqV6/exec";
+
+    const FALLBACK_EMPLOYEES = [
+      { id: "10442", name: "น.ส. ดาวเรือง วีระศรี", dept: "ASSEMBLY", defaultJob: "PACKING 5-6" },
+      { id: "10635", name: "น.ส. รสรินทร์ ชำนาญพงษ์", dept: "ASSEMBLY", defaultJob: "FINAL INSPECTION" },
+      { id: "30078", name: "นาย ปิยะ", dept: "ASSEMBLY", defaultJob: "TORQUE TYM" },
+      { id: "30079", name: "น.ส. ส้ม", dept: "ASSEMBLY", defaultJob: "PACKING 1-2-3-4" },
+      { id: "30336", name: "น.ส. เอพินฟิว", dept: "Production /MC", defaultJob: "ตรวจสอบท้ายไลน์" },
+      { id: "10353", name: "น.ส. ขวัญเรือน แสนภูมิ", dept: "QA,QC", defaultJob: "IQA ASSY PD2" }
+    ];
+
+    const THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+
+    const I18N = {
+      th: {
+        appTitle: "NANO OT พนักงาน",
+        online: "ออนไลน์ (Google Sheets)",
+        syncing: "กำลังอัปเดตข้อมูล...",
+        installShort: "ติดตั้งแอป",
+        pwaBadge: "ขั้นตอนสำหรับใช้งานครั้งแรก",
+        pwaTitle: "ติดตั้งแอป NANO OT ลงหน้าจอมือถือ",
+        pwaDesc: "ติดตั้งครั้งเดียว ไอคอน NANO OT จะขึ้นบนหน้าจอมือถือ ครั้งต่อไปกดเปิดแอปเพื่อเซ็นต์ใบโอทีของวันนี้และเช็กยอดชั่วโมง OT ได้ทันที",
+        pwaBtn: "ติดตั้งแอป NANO OT ลงมือถือทันที",
+        pwaSteps: `<p class="font-bold text-slate-900">วิธีติดตั้งลงหน้าจอมือถือ (5 วินาที):</p><p><strong>Android (Chrome):</strong> กดจุด 3 จุด (⋮) มุมขวาบน → เลือก <strong>"เพิ่มลงหน้าจอหลัก"</strong> หรือ <strong>"ติดตั้งแอป"</strong></p><p><strong>iPhone (Safari):</strong> กดปุ่ม <strong>แชร์ (□↑)</strong> ด้านล่าง → เลือก <strong>"เพิ่มไปยังหน้าจอโฮม"</strong> → กด <strong>เพิ่ม</strong></p>`,
+        pwaDone: "เข้าสู่หน้าเซ็นต์ OT",
+        loginTitle: "เข้าสู่ระบบพนักงาน",
+        loginSub: "กรอกรหัสพนักงาน 5 หลัก เพื่อเซ็นต์รับทราบ OT และดูยอดชั่วโมงสะสมประจำงวด",
+        loginPlaceholder: "กรอกรหัสพนักงาน (เช่น 10442)",
+        loginBtn: "เข้าสู่ระบบ",
+        switchId: "เปลี่ยนรหัส",
+        totalLabel: "สะสมทั้งหมด",
+        todayCardTitle: "ใบโอทีวันนี้",
+        noOtTitle: "ยังไม่มีใบโอทีของคุณในวันนี้",
+        noOtDesc: "กรุณาแจ้งหัวหน้าแผนกให้สร้างใบโอทีก่อนครับ เมื่อหัวหน้าสร้างแล้วให้กดปุ่มตรวจสอบอีกครั้ง",
+        recheckBtn: "ตรวจสอบใบโอทีอีกครั้ง",
+        statusNoOt: "ยังไม่มีใบโอที",
+        statusWaiting: "รอลงลายเซ็นต์",
+        statusSigned: "เซ็นต์ชื่อแล้ว",
+        drawHint: "ใช้นิ้วเขียนลายเซ็นต์ในกรอบด้านล่าง:",
+        clearSig: "ล้างลายเซ็นต์",
+        confirmSig: "ยืนยันเซ็นต์ชื่อทำ OT",
+        signedOk: "คุณได้ลงลายเซ็นต์รับทราบ OT เรียบร้อยแล้ว",
+        resign: "เซ็นต์ใหม่อีกครั้ง",
+        histTitle: "ประวัติ OT รายวันของคุณ",
+        navSign: "เซ็นต์ OT วันนี้",
+        navHistory: "ยอด OT ประจำงวด",
+        payDaily: "รายวัน", payMonthly: "รายเดือน",
+        unitHr: "ชม.", unitDay: "วัน",
+        worked: "ทำไปแล้ว", totalDays: "รวมทั้งหมด",
+        allPeriods: "ทุกงวด",
+        noHist: "ยังไม่มีประวัติทำ OT ในงวดนี้",
+        jobLabel: "งานที่ปฏิบัติ:",
+        tEnterId: "กรุณากรอกรหัสพนักงาน",
+        tNotFound: "ไม่พบรหัสพนักงานนี้ในระบบ",
+        tDrawFirst: "กรุณาเขียนลายเซ็นต์ในกรอบก่อนกดยืนยัน",
+        tSigned: "บันทึกลายเซ็นต์เรียบร้อยแล้ว!",
+        tRefreshed: "อัปเดตใบโอทีล่าสุดเรียบร้อย",
+        tInstallGuide: "ทำตามขั้นตอนด้านล่างเพื่อเพิ่มแอปลงหน้าจอมือถือ",
+        tMustSignFirst: "กรุณาเซ็นต์รับทราบ OT วันนี้ก่อน จึงจะดูประวัติและยอดสะสมได้",
+        loadingTitle: "กำลังตรวจสอบข้อมูล...",
+        loadingSub: "กรุณารอสักครู่ ระบบกำลังเชื่อมต่อข้อมูลล่าสุด",
+        checkingBtn: "กำลังตรวจสอบ..."
+      },
+      my: {
+        appTitle: "NANO OT ဝန်ထမ်း",
+        online: "အွန်လိုင်း (Google Sheets)",
+        syncing: "ဒေတာရယူနေသည်...",
+        installShort: "အက်ပ်ထည့်",
+        pwaBadge: "ပထမဆုံးအကြိမ် အသုံးပြုရန်",
+        pwaTitle: "NANO OT အက်ပ်ကို ဖုန်းတွင် ထည့်သွင်းပါ",
+        pwaDesc: "တစ်ကြိမ်သာ ထည့်သွင်းရန်လိုအပ်ပြီး နောက်တစ်ကြိမ်တွင် ဖုန်းမျက်နှာပြင်ပေါ်မှ NANO OT အက်ပ်ကိုဖွင့်၍ OT လက်မှတ်ထိုးနိုင်ပါသည်။",
+        pwaBtn: "NANO OT အက်ပ်ကို ယခုထည့်သွင်းမည်",
+        pwaSteps: `<p class="font-bold text-slate-900">ဖုန်းမျက်နှာပြင်တွင် ထည့်သွင်းနည်း (၅ စက္ကန့်):</p><p><strong>Android (Chrome):</strong> ညာဘက်အပေါ် အစက် ၃ စက် (⋮) → <strong>"Add to Home screen / Install app"</strong> ကိုရွေးပါ</p><p><strong>iPhone (Safari):</strong> အောက်ခြေ <strong>Share (□↑)</strong> → <strong>"Add to Home Screen"</strong> → <strong>Add</strong> ကိုနှိပ်ပါ</p>`,
+        pwaDone: "OT လက်မှတ်ထိုးစာမျက်နှာသို့ ဝင်မည်",
+        loginTitle: "ဝန်ထမ်းအကောင့်ဝင်ရန်",
+        loginSub: "OT လက်မှတ်ထိုးရန်နှင့် OT နာရီစုစုပေါင်းစစ်ဆေးရန် ဝန်ထမ်းနံပါတ် ၅ လုံးထည့်ပါ",
+        loginPlaceholder: "ဝန်ထမ်းနံပါတ်ထည့်ပါ (ဥပမာ 10442)",
+        loginBtn: "ဝင်မည်",
+        switchId: "နံပါတ်ပြောင်း",
+        totalLabel: "စုစုပေါင်း OT",
+        todayCardTitle: "ယနေ့ OT ဖောင်",
+        noOtTitle: "ယနေ့အတွက် သင့် OT ဖောင် မရှိသေးပါ",
+        noOtDesc: "ကျေးဇူးပြု၍ ဌာနမှူးထံ အချိန်ပို (OT) ဖောင်ဖွင့်ပေးရန် အကြောင်းကြားပါ။ ဖွင့်ပြီးပါက အောက်ပါခလုတ်ကိုနှိပ်၍ ပြန်စစ်ပါ။",
+        recheckBtn: "OT ဖောင် ပြန်လည်စစ်ဆေးမည်",
+        statusNoOt: "OT ဖောင်မရှိသေးပါ",
+        statusWaiting: "လက်မှတ်ထိုးရန် စောင့်နေသည်",
+        statusSigned: "လက်မှတ်ထိုးပြီးပါပြီ",
+        drawHint: "အောက်ပါအကွက်ထဲတွင် လက်ဖြင့်လက်မှတ်ထိုးပါ:",
+        clearSig: "ပြန်ဖျက်မည်",
+        confirmSig: "OT လက်မှတ်ထိုးရန် အတည်ပြုမည်",
+        signedOk: "သင့် OT လက်မှတ်ထိုးခြင်း အောင်မြင်ပါသည်",
+        resign: "လက်မှတ်ပြန်ထိုးမည်",
+        histTitle: "သင့် OT နေ့စဉ်မှတ်တမ်း",
+        navSign: "ယနေ့ OT ထိုးရန်",
+        navHistory: "OT နာရီမှတ်တမ်း",
+        payDaily: "နေ့စား", payMonthly: "လစား",
+        unitHr: "နာရီ", unitDay: "ရက်",
+        worked: "ယခုအပတ်:", totalDays: "စုစုပေါင်း:",
+        allPeriods: "အပတ်စဉ်အားလုံး",
+        noHist: "OT မှတ်တမ်း မရှိသေးပါ",
+        jobLabel: "လုပ်ဆောင်ရမည့်အလုပ်:",
+        tEnterId: "ကျေးဇူးပြု၍ ဝန်ထမ်းနံပါတ်ထည့်ပါ",
+        tNotFound: "ဤဝန်ထမ်းနံပါတ်ကို စနစ်ထဲတွင် မတွေ့ပါ",
+        tDrawFirst: "အတည်မပြုမီ အကွက်ထဲတွင် လက်မှတ်အရင်ထိုးပါ",
+        tSigned: "လက်မှတ်သိမ်းဆည်းပြီးပါပြီ!",
+        tRefreshed: "နောက်ဆုံး OT အချက်အလက်များ ရယူပြီးပါပြီ",
+        tInstallGuide: "အောက်ပါအဆင့်အတိုင်း ဖုန်းမျက်နှာပြင်တွင် ထည့်သွင်းပါ",
+        tMustSignFirst: "OT မှတ်တမ်းကြည့်ရန် ယနေ့ OT လက်မှတ်ကို အရင်ထိုးပါ",
+        loadingTitle: "အချက်အလက် စစ်ဆေးနေပါသည်...",
+        loadingSub: "ခဏစောင့်ပါ နောက်ဆုံး OT စာရင်းကို ရယူနေပါသည်",
+        checkingBtn: "စစ်ဆေးနေပါသည်..."
+      }
+    };
+
+    let state = {
+      lang: "th",
+      activeTab: "sign", // "sign" | "history"
+      empId: null,
+      showInstallGate: false,
+      employees: [...FALLBACK_EMPLOYEES],
+      sheets: [],
+      signatures: {}, // `${date}|${empId}`: { dataUrl, signedAt }
+      deferredPrompt: null
+    };
+
+    const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.th[k] || k;
+
+    function saveLocal() {
+      try {
+        localStorage.setItem("nano_emp_app_v1", JSON.stringify({
+          lang: state.lang, empId: state.empId, signatures: state.signatures
+        }));
+      } catch (e) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem("nano_emp_app_v1");
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.lang === "my" || p.lang === "th") state.lang = p.lang;
+          if (p.empId) state.empId = p.empId;
+          if (p.signatures) state.signatures = p.signatures;
+        }
+        const installed = localStorage.getItem("nano_emp_pwa_ok") === "1";
+        const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        state.showInstallGate = !(installed || isStandalone);
+      } catch (e) {}
+    }
+
+    function setLoading(isLoading) {
+      const overlay = document.getElementById("loading-overlay");
+      const btnLogin = document.getElementById("btn-login");
+      const btnRecheck = document.getElementById("btn-recheck-ot");
+      document.getElementById("txt-loading-title").textContent = t("loadingTitle");
+      document.getElementById("txt-loading-sub").textContent = t("loadingSub");
+      if (isLoading) {
+        overlay.classList.remove("hidden");
+        if (btnLogin) { btnLogin.disabled = true; btnLogin.textContent = t("checkingBtn"); }
+        if (btnRecheck) btnRecheck.disabled = true;
+      } else {
+        overlay.classList.add("hidden");
+        if (btnLogin) { btnLogin.disabled = false; btnLogin.textContent = t("loginBtn"); }
+        if (btnRecheck) btnRecheck.disabled = false;
+      }
+    }
+
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toast-box");
+      const el = document.createElement("div");
+      const bg = { success: "bg-emerald-700", error: "bg-rose-700", warning: "bg-amber-600", info: "bg-slate-900" }[type] || "bg-slate-900";
+      el.className = `${bg} text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-lg text-center transition`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function normalizeDateStr(raw) {
+      if (!raw) return "";
+      const str = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+      return "";
+    }
+
+    function normalizeTimeStr(raw) {
+      if (!raw) return "-";
+      const str = String(raw).trim();
+      if (/^\d{1,2}:\d{2}$/.test(str)) return str.padStart(5, "0");
+      const m = str.match(/(\d{2}:\d{2})/);
+      if (m) return m[1];
+      return str;
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return "-";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return `${d} ${THAI_MONTHS[m - 1]} ${y + 543}`;
+    }
+
+    function getEmpPayType(empId) {
+      return String(empId || "").startsWith("1") ? "monthly" : "daily";
+    }
+
+    function getPayrollPeriod(dateStr, mode) {
+      if (!dateStr) return { key: "", label: "-" };
+      const [y, m, d] = dateStr.split("-").map(Number);
+      if (mode === "monthly26") {
+        if (d >= 26) {
+          const nm = m === 12 ? 1 : m + 1;
+          const ny = m === 12 ? y + 1 : y;
+          return { key: `M26-${ny}-${nm}`, label: `งวด ${THAI_MONTHS[nm - 1]} ${ny + 543} (26 ${THAI_MONTHS[m - 1]}–25 ${THAI_MONTHS[nm - 1]})` };
+        }
+        const pm = m === 1 ? 12 : m - 1;
+        return { key: `M26-${y}-${m}`, label: `งวด ${THAI_MONTHS[m - 1]} ${y + 543} (26 ${THAI_MONTHS[pm - 1]}–25 ${THAI_MONTHS[m - 1]})` };
+      }
+      if (d >= 26) {
+        const nm = m === 12 ? 1 : m + 1;
+        const ny = m === 12 ? y + 1 : y;
+        return { key: `BW-${ny}-${nm}-1`, label: `งวด 1/${THAI_MONTHS[nm - 1]} (26 ${THAI_MONTHS[m - 1]}–10 ${THAI_MONTHS[nm - 1]})` };
+      } else if (d <= 10) {
+        const pm = m === 1 ? 12 : m - 1;
+        return { key: `BW-${y}-${m}-1`, label: `งวด 1/${THAI_MONTHS[m - 1]} (26 ${THAI_MONTHS[pm - 1]}–10 ${THAI_MONTHS[m - 1]})` };
+      }
+      return { key: `BW-${y}-${m}-2`, label: `งวด 2/${THAI_MONTHS[m - 1]} (11–25 ${THAI_MONTHS[m - 1]})` };
+    }
+
+    async function fetchLiveSheets() {
+      const statusEl = document.getElementById("txt-sync-status");
+      const dotEl = document.getElementById("sync-dot");
+      if (statusEl) statusEl.textContent = t("syncing");
+      if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
+      try {
+        const res = await fetch(GAS_URL, { method: "GET" });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (Array.isArray(data.employees) && data.employees.length) state.employees = data.employees;
+          if (Array.isArray(data.sheets)) {
+            state.sheets = data.sheets.map(sh => ({
+              ...sh,
+              date: normalizeDateStr(sh.date),
+              rows: (sh.rows || []).map(r => ({
+                ...r,
+                start: normalizeTimeStr(r.start),
+                end: normalizeTimeStr(r.end)
+              }))
+            }));
+          }
+          if (statusEl) statusEl.textContent = t("online");
+          if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+          return true;
+        }
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Offline";
+        if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // SIGNATURE PAD
+    // =========================================================================
+    let isDrawing = false, hasInk = false, padBound = false;
+    function setupSigPad() {
+      const canvas = document.getElementById("sig-canvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(window.devicePixelRatio || 1, 1);
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.8;
+      }
+      if (padBound) return;
+      padBound = true;
+      const pos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        isDrawing = true;
+        hasInk = true;
+        const p = pos(e);
+        const ctx = canvas.getContext("2d");
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const p = pos(e);
+        const ctx = canvas.getContext("2d");
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      });
+      window.addEventListener("pointerup", () => { isDrawing = false; });
+    }
+    function clearPad() {
+      const canvas = document.getElementById("sig-canvas");
+      if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      hasInk = false;
+    }
+
+    // =========================================================================
+    // RENDER
+    // =========================================================================
+    function applyLanguage() {
+      const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
+      set("txt-app-title", "appTitle");
+      set("txt-install-short", "installShort");
+      set("txt-pwa-badge", "pwaBadge");
+      set("txt-pwa-title", "pwaTitle");
+      set("txt-pwa-desc", "pwaDesc");
+      set("txt-pwa-btn", "pwaBtn");
+      document.getElementById("txt-pwa-steps").innerHTML = t("pwaSteps");
+      set("btn-pwa-done", "pwaDone");
+      set("txt-login-title", "loginTitle");
+      set("txt-login-sub", "loginSub");
+      document.getElementById("input-emp-id").placeholder = t("loginPlaceholder");
+      set("btn-login", "loginBtn");
+      set("txt-switch-id", "switchId");
+      set("txt-total-label", "totalLabel");
+      set("txt-today-card-title", "todayCardTitle");
+      set("txt-no-ot-title", "noOtTitle");
+      set("txt-no-ot-desc", "noOtDesc");
+      set("txt-recheck-btn", "recheckBtn");
+      set("txt-draw-hint", "drawHint");
+      set("txt-clear-sig", "clearSig");
+      set("txt-confirm-sig", "confirmSig");
+      set("txt-signed-ok", "signedOk");
+      set("btn-resign", "resign");
+      set("txt-hist-title", "histTitle");
+      set("txt-nav-sign", "navSign");
+      set("txt-nav-history", "navHistory");
+
+      document.getElementById("btn-lang-th").className = state.lang === "th"
+        ? "px-2 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900"
+        : "px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300";
+      document.getElementById("btn-lang-my").className = state.lang === "my"
+        ? "px-2 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900"
+        : "px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300";
+    }
+
+    function render() {
+      applyLanguage();
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      document.getElementById("btn-install-top").classList.toggle("hidden", isStandalone);
+
+      const vGate = document.getElementById("view-install-gate");
+      const vLogin = document.getElementById("view-login");
+      const vSign = document.getElementById("view-tab-sign");
+      const vHist = document.getElementById("view-tab-history");
+      const bNav = document.getElementById("bottom-nav");
+
+      if (state.showInstallGate) {
+        vGate.classList.remove("hidden");
+        vLogin.classList.add("hidden");
+        vSign.classList.add("hidden");
+        vHist.classList.add("hidden");
+        bNav.classList.add("hidden");
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      vGate.classList.add("hidden");
+
+      const emp = state.empId ? state.employees.find(e => String(e.id) === String(state.empId)) : null;
+      if (!emp) {
+        vLogin.classList.remove("hidden");
+        vSign.classList.add("hidden");
+        vHist.classList.add("hidden");
+        bNav.classList.add("hidden");
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      vLogin.classList.add("hidden");
+      bNav.classList.remove("hidden");
+      vSign.classList.toggle("hidden", state.activeTab !== "sign");
+      vHist.classList.toggle("hidden", state.activeTab !== "history");
+
+      document.getElementById("tab-btn-sign").className = state.activeTab === "sign"
+        ? "py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-bold text-indigo-600"
+        : "py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold text-slate-400";
+      document.getElementById("tab-btn-history").className = state.activeTab === "history"
+        ? "py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-bold text-indigo-600"
+        : "py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold text-slate-400";
+
+      // Employee data
+      const pt = getEmpPayType(emp.id);
+      const cycleMode = pt === "monthly" ? "monthly26" : "biweekly";
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const curPeriod = getPayrollPeriod(todayStr, cycleMode);
+
+      document.getElementById("txt-emp-name").textContent = emp.name;
+      document.getElementById("txt-emp-meta").textContent = `${emp.id} • ${emp.dept}`;
+      document.getElementById("emp-paytype-pill").innerHTML = pt === "monthly"
+        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">${t("payMonthly")}</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">${t("payDaily")}</span>`;
+
+      // Gather employee OT records from Google Sheets (with normalized dates)
+      const recs = [];
+      state.sheets.forEach(sh => {
+        const cleanDate = normalizeDateStr(sh.date);
+        if (!cleanDate) return;
+        const row = (sh.rows || []).find(r => String(r.id) === String(emp.id) && r.doOT);
+        if (row) {
+          const p = getPayrollPeriod(cleanDate, cycleMode);
+          recs.push({
+            date: cleanDate, periodKey: p.key, periodLabel: p.label,
+            dept: sh.dept, start: normalizeTimeStr(row.start), end: normalizeTimeStr(row.end),
+            hours: Number(row.hours) || 0, job: row.job || "-"
+          });
+        }
+      });
+      recs.sort((a, b) => b.date.localeCompare(a.date));
+
+      // Check TODAY's OT sheet created by supervisor
+      const todayRec = recs.find(r => r.date === todayStr);
+      const todaySig = todayRec ? state.signatures[`${todayStr}|${emp.id}`] : null;
+      const mustSignFirst = !!(todayRec && !todaySig);
+
+      // Lock History tab & KPI summary cards until today's OT is signed!
+      if (mustSignFirst && state.activeTab === "history") {
+        state.activeTab = "sign";
+        vSign.classList.remove("hidden");
+        vHist.classList.add("hidden");
+      }
+      const histTabBtn = document.getElementById("tab-btn-history");
+      histTabBtn.classList.toggle("opacity-40", mustSignFirst);
+      document.getElementById("val-period-hrs").closest(".grid").classList.toggle("hidden", mustSignFirst);
+
+      const curRecs = recs.filter(r => r.periodKey === curPeriod.key);
+      const curHrs = curRecs.reduce((s, r) => s + r.hours, 0);
+      const totHrs = recs.reduce((s, r) => s + r.hours, 0);
+
+      document.getElementById("txt-period-label").textContent = curPeriod.label;
+      document.getElementById("val-period-hrs").textContent = `${Math.round(curHrs * 100) / 100} ${t("unitHr")}`;
+      document.getElementById("val-period-days").textContent = `${t("worked")} ${curRecs.length} ${t("unitDay")}`;
+      document.getElementById("val-total-hrs").textContent = `${Math.round(totHrs * 100) / 100} ${t("unitHr")}`;
+      document.getElementById("val-total-days").textContent = `${t("totalDays")} ${recs.length} ${t("unitDay")}`;
+
+      const boxNoOt = document.getElementById("box-no-ot");
+      const boxActive = document.getElementById("box-active-ot");
+      const boxCanvas = document.getElementById("box-sig-canvas");
+      const boxDone = document.getElementById("box-signed-done");
+      const badge = document.getElementById("badge-today-status");
+
+      if (!todayRec) {
+        boxNoOt.classList.remove("hidden");
+        boxActive.classList.add("hidden");
+        boxCanvas.classList.add("hidden");
+        boxDone.classList.add("hidden");
+        badge.textContent = t("statusNoOt");
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+      } else {
+        boxNoOt.classList.add("hidden");
+        boxActive.classList.remove("hidden");
+        boxActive.innerHTML = `
+          <div class="flex justify-between font-bold text-slate-900">
+            <span>${formatThaiDate(todayRec.date)} • ${todayRec.dept}</span>
+            <span class="text-emerald-700">${todayRec.start}–${todayRec.end} (${todayRec.hours} ${t("unitHr")})</span>
+          </div>
+          <p class="text-slate-600">${t("jobLabel")} <strong>${todayRec.job}</strong></p>
+        `;
+        if (todaySig) {
+          badge.textContent = t("statusSigned");
+          badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+          boxCanvas.classList.add("hidden");
+          boxDone.classList.remove("hidden");
+          document.getElementById("signed-img-wrap").innerHTML = `<img src="${todaySig.dataUrl}" alt="sig" class="h-20 bg-white rounded-xl border border-emerald-200 px-4 py-1" />`;
+        } else {
+          badge.textContent = t("statusWaiting");
+          badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+          boxCanvas.classList.remove("hidden");
+          boxDone.classList.add("hidden");
+          setTimeout(() => { setupSigPad(); clearPad(); }, 30);
+        }
+      }
+
+      // History Tab — Clean & Simple: Date & Hours ONLY!
+      const pSel = document.getElementById("select-hist-period");
+      const pMap = new Map();
+      recs.forEach(r => pMap.set(r.periodKey, r.periodLabel));
+      const prevP = pSel.value || "ALL";
+      pSel.innerHTML = `<option value="ALL">${t("allPeriods")} (${recs.length})</option>` +
+        Array.from(pMap.entries()).map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join("");
+      if (Array.from(pSel.options).some(o => o.value === prevP)) pSel.value = prevP;
+
+      const shown = pSel.value === "ALL" ? recs : recs.filter(r => r.periodKey === pSel.value);
+      const listEl = document.getElementById("hist-list");
+      if (!shown.length) {
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${t("noHist")}</div>`;
+      } else {
+        const sumShownHrs = Math.round(shown.reduce((sum, r) => sum + r.hours, 0) * 100) / 100;
+        listEl.innerHTML = shown.map(r => `
+          <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+            <span class="text-sm font-bold text-slate-800">${formatThaiDate(r.date)}</span>
+            <span class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold text-sm">${r.hours} ${t("unitHr")}</span>
+          </div>
+        `).join("") + `
+          <div class="px-4 py-3.5 bg-slate-50 flex items-center justify-between border-t border-slate-200">
+            <span class="text-xs font-bold text-slate-600">${t("totalDays")} ${shown.length} ${t("unitDay")}</span>
+            <span class="text-sm font-extrabold text-indigo-700">${sumShownHrs} ${t("unitHr")}</span>
+          </div>
+        `;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // PWA MANIFEST + EVENTS
+    // =========================================================================
+    function setupPWA() {
+      try {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0f172a"/><text x="96" y="112" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-weight="800" font-size="48">NANO</text></svg>`;
+        const icon = "data:image/svg+xml;base64," + btoa(svg);
+        const mf = {
+          name: "NANO OT พนักงาน", short_name: "NANO OT", start_url: "./sign.html",
+          display: "standalone", background_color: "#f1f5f9", theme_color: "#0f172a",
+          icons: [{ src: icon, sizes: "192x192", type: "image/svg+xml" }]
+        };
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: "application/manifest+json" }));
+        document.head.appendChild(link);
+      } catch (e) {}
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        state.deferredPrompt = e;
+      });
+    }
+
+    async function triggerInstall() {
+      if (state.deferredPrompt) {
+        state.deferredPrompt.prompt();
+        const c = await state.deferredPrompt.userChoice;
+        state.deferredPrompt = null;
+        if (c && c.outcome === "accepted") {
+          try { localStorage.setItem("nano_emp_pwa_ok", "1"); } catch (e) {}
+          state.showInstallGate = false;
+          render();
+        }
+        return;
+      }
+      state.showInstallGate = true;
+      render();
+      showToast(t("tInstallGuide"), "info");
+    }
+
+    document.getElementById("btn-lang-th").addEventListener("click", () => { state.lang = "th"; saveLocal(); render(); });
+    document.getElementById("btn-lang-my").addEventListener("click", () => { state.lang = "my"; saveLocal(); render(); });
+    document.getElementById("btn-install-top").addEventListener("click", triggerInstall);
+    document.getElementById("btn-pwa-install").addEventListener("click", triggerInstall);
+    document.getElementById("btn-pwa-done").addEventListener("click", () => {
+      try { localStorage.setItem("nano_emp_pwa_ok", "1"); } catch (e) {}
+      state.showInstallGate = false;
+      render();
+    });
+
+    async function doLogin() {
+      const id = document.getElementById("input-emp-id").value.trim();
+      if (!id) { showToast(t("tEnterId"), "warning"); return; }
+      setLoading(true);
+      try {
+        await fetchLiveSheets();
+        const found = state.employees.find(e => String(e.id) === String(id));
+        if (!found) { showToast(t("tNotFound"), "error"); return; }
+        state.empId = found.id;
+        saveLocal();
+        render();
+      } finally {
+        setLoading(false);
+      }
+    }
+    document.getElementById("btn-login").addEventListener("click", doLogin);
+    document.getElementById("input-emp-id").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+    document.getElementById("btn-logout").addEventListener("click", () => {
+      state.empId = null;
+      document.getElementById("input-emp-id").value = "";
+      saveLocal();
+      render();
+    });
+
+    async function doRefresh() {
+      setLoading(true);
+      try {
+        await fetchLiveSheets();
+        showToast(t("tRefreshed"), "info");
+        render();
+      } finally {
+        setLoading(false);
+      }
+    }
+    document.getElementById("btn-refresh").addEventListener("click", doRefresh);
+    document.getElementById("btn-recheck-ot").addEventListener("click", doRefresh);
+    document.getElementById("tab-btn-sign").addEventListener("click", () => { state.activeTab = "sign"; render(); });
+    document.getElementById("tab-btn-history").addEventListener("click", () => {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const hasToday = state.sheets.some(sh => normalizeDateStr(sh.date) === todayStr && (sh.rows || []).some(r => String(r.id) === String(state.empId) && r.doOT));
+      if (hasToday && !state.signatures[`${todayStr}|${state.empId}`]) {
+        showToast(t("tMustSignFirst"), "warning");
+        return;
+      }
+      state.activeTab = "history";
+      render();
+    });
+    document.getElementById("select-hist-period").addEventListener("change", render);
+
+    document.getElementById("btn-clear-sig").addEventListener("click", clearPad);
+    document.getElementById("btn-resign").addEventListener("click", () => {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      delete state.signatures[`${todayStr}|${state.empId}`];
+      saveLocal();
+      render();
+    });
+    document.getElementById("btn-confirm-sig").addEventListener("click", () => {
+      if (!hasInk) { showToast(t("tDrawFirst"), "warning"); return; }
+      const canvas = document.getElementById("sig-canvas");
+      const todayStr = new Date().toISOString().slice(0, 10);
+      state.signatures[`${todayStr}|${state.empId}`] = { dataUrl: canvas.toDataURL("image/png"), signedAt: new Date().toISOString() };
+      saveLocal();
+      showToast(t("tSigned"), "success");
+      render();
+    });
+
+    // Bootstrap
+    setupPWA();
+    loadLocal();
+    render();
+    fetchLiveSheets().then(render);
+  </script>
+</body>
+</html>
