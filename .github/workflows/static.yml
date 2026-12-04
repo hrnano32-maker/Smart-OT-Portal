@@ -10,12 +10,26 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    outputs:
+      pages_artifact: ${{ steps.stage.outputs.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --test tests/ot-readiness.test.cjs
+      - name: Stage only public website files
+        id: stage
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir -p _site
+          cp index.html sign.html _site/
+          echo "name=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.stage.outcome == 'success'
+        with:
+          name: ${{ steps.stage.outputs.name }}
+          path: '_site'
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
@@ -31,14 +45,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Stage only public website files
-        run: |
-          mkdir -p _site
-          cp index.html sign.html _site/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: '_site'
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.validate.outputs.pages_artifact }}
