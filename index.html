@@ -2078,7 +2078,7 @@
     function buildEmployeeSignUrl() {
       const base = window.location.href.split("#")[0];
       const originBase = base.startsWith("http") ? base : "https://hrnano32-maker.github.io/Smart-OT-Portal/";
-      return `${originBase}#/sign`;
+      return new URL("sign.html", originBase).href;
     }
 
     function setupPWAManifest() {
@@ -3056,8 +3056,7 @@
       document.getElementById("btn-preview-emp-mobile").addEventListener("click", () => {
         document.getElementById("modal-qr-code").classList.add("hidden");
         document.getElementById("modal-qr-code").classList.remove("flex");
-        window.location.hash = "#/sign";
-        renderAll();
+        window.location.assign(buildEmployeeSignUrl());
       });
 
       // Language Switcher (TH / MY)
@@ -3177,11 +3176,12 @@
     state.currentDraft = createFreshDraft(state.lastDept || "ASSEMBLY", todayBangkok(), "biweekly");
     setupPWAManifest();
     if (window.location.hash.startsWith("#/sign")) {
-      state.activeTab = "empsign";
+      window.location.replace(buildEmployeeSignUrl());
     }
     window.addEventListener("hashchange", () => {
       if (window.location.hash.startsWith("#/sign")) {
-        state.activeTab = "empsign";
+        window.location.replace(buildEmployeeSignUrl());
+        return;
       } else if (state.activeTab === "empsign") {
         state.activeTab = "create";
       }
@@ -3193,7 +3193,7 @@
     });
     initEvents();
     renderAll();
-    if (state.gasUrl) {
+    if (state.gasUrl && !window.location.hash.startsWith("#/sign")) {
       cloudGet();
     }
   </script>
