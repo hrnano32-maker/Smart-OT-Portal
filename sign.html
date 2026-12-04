@@ -93,6 +93,17 @@
         </button>
       </section>
 
+      <!-- LOADING OVERLAY CARD -->
+      <div id="loading-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-6">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 px-6 py-5 max-w-xs w-full text-center space-y-3">
+          <div class="w-10 h-10 mx-auto rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+          <div>
+            <p id="txt-loading-title" class="text-sm font-bold text-slate-900">กำลังตรวจสอบข้อมูล...</p>
+            <p id="txt-loading-sub" class="text-xs text-slate-500 mt-0.5">กรุณารอสักครู่ ระบบกำลังเชื่อมต่อข้อมูลล่าสุด</p>
+          </div>
+        </div>
+      </div>
+
       <!-- 2. EMPLOYEE LOGIN SCREEN (WHEN NOT LOGGED IN) -->
       <section id="view-login" class="space-y-4">
         <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 shadow-lg space-y-4">
@@ -286,7 +297,10 @@
         tSigned: "บันทึกลายเซ็นต์เรียบร้อยแล้ว!",
         tRefreshed: "อัปเดตใบโอทีล่าสุดเรียบร้อย",
         tInstallGuide: "ทำตามขั้นตอนด้านล่างเพื่อเพิ่มแอปลงหน้าจอมือถือ",
-        tMustSignFirst: "กรุณาเซ็นต์รับทราบ OT วันนี้ก่อน จึงจะดูประวัติและยอดสะสมได้"
+        tMustSignFirst: "กรุณาเซ็นต์รับทราบ OT วันนี้ก่อน จึงจะดูประวัติและยอดสะสมได้",
+        loadingTitle: "กำลังตรวจสอบข้อมูล...",
+        loadingSub: "กรุณารอสักครู่ ระบบกำลังเชื่อมต่อข้อมูลล่าสุด",
+        checkingBtn: "กำลังตรวจสอบ..."
       },
       my: {
         appTitle: "NANO OT ဝန်ထမ်း",
@@ -332,7 +346,10 @@
         tSigned: "လက်မှတ်သိမ်းဆည်းပြီးပါပြီ!",
         tRefreshed: "နောက်ဆုံး OT အချက်အလက်များ ရယူပြီးပါပြီ",
         tInstallGuide: "အောက်ပါအဆင့်အတိုင်း ဖုန်းမျက်နှာပြင်တွင် ထည့်သွင်းပါ",
-        tMustSignFirst: "OT မှတ်တမ်းကြည့်ရန် ယနေ့ OT လက်မှတ်ကို အရင်ထိုးပါ"
+        tMustSignFirst: "OT မှတ်တမ်းကြည့်ရန် ယနေ့ OT လက်မှတ်ကို အရင်ထိုးပါ",
+        loadingTitle: "အချက်အလက် စစ်ဆေးနေပါသည်...",
+        loadingSub: "ခဏစောင့်ပါ နောက်ဆုံး OT စာရင်းကို ရယူနေပါသည်",
+        checkingBtn: "စစ်ဆေးနေပါသည်..."
       }
     };
 
@@ -370,6 +387,23 @@
         const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
         state.showInstallGate = !(installed || isStandalone);
       } catch (e) {}
+    }
+
+    function setLoading(isLoading) {
+      const overlay = document.getElementById("loading-overlay");
+      const btnLogin = document.getElementById("btn-login");
+      const btnRecheck = document.getElementById("btn-recheck-ot");
+      document.getElementById("txt-loading-title").textContent = t("loadingTitle");
+      document.getElementById("txt-loading-sub").textContent = t("loadingSub");
+      if (isLoading) {
+        overlay.classList.remove("hidden");
+        if (btnLogin) { btnLogin.disabled = true; btnLogin.textContent = t("checkingBtn"); }
+        if (btnRecheck) btnRecheck.disabled = true;
+      } else {
+        overlay.classList.add("hidden");
+        if (btnLogin) { btnLogin.disabled = false; btnLogin.textContent = t("loginBtn"); }
+        if (btnRecheck) btnRecheck.disabled = false;
+      }
     }
 
     function showToast(msg, type = "info") {
@@ -779,12 +813,17 @@
     async function doLogin() {
       const id = document.getElementById("input-emp-id").value.trim();
       if (!id) { showToast(t("tEnterId"), "warning"); return; }
-      await fetchLiveSheets();
-      const found = state.employees.find(e => String(e.id) === String(id));
-      if (!found) { showToast(t("tNotFound"), "error"); return; }
-      state.empId = found.id;
-      saveLocal();
-      render();
+      setLoading(true);
+      try {
+        await fetchLiveSheets();
+        const found = state.employees.find(e => String(e.id) === String(id));
+        if (!found) { showToast(t("tNotFound"), "error"); return; }
+        state.empId = found.id;
+        saveLocal();
+        render();
+      } finally {
+        setLoading(false);
+      }
     }
     document.getElementById("btn-login").addEventListener("click", doLogin);
     document.getElementById("input-emp-id").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
@@ -796,9 +835,14 @@
     });
 
     async function doRefresh() {
-      await fetchLiveSheets();
-      showToast(t("tRefreshed"), "info");
-      render();
+      setLoading(true);
+      try {
+        await fetchLiveSheets();
+        showToast(t("tRefreshed"), "info");
+        render();
+      } finally {
+        setLoading(false);
+      }
     }
     document.getElementById("btn-refresh").addEventListener("click", doRefresh);
     document.getElementById("btn-recheck-ot").addEventListener("click", doRefresh);
