@@ -241,14 +241,7 @@
     // =========================================================================
     const GAS_URL = "https://script.google.com/macros/s/AKfycbwzuKFTI-KFYt1CKWBZAWblMh20ulmlY3gDoaeNnntlF1v0ODJ93e37eHxcRIpTdqV6/exec";
 
-    const FALLBACK_EMPLOYEES = [
-      { id: "10442", name: "น.ส. ดาวเรือง วีระศรี", dept: "ASSEMBLY", defaultJob: "PACKING 5-6" },
-      { id: "10635", name: "น.ส. รสรินทร์ ชำนาญพงษ์", dept: "ASSEMBLY", defaultJob: "FINAL INSPECTION" },
-      { id: "30078", name: "นาย ปิยะ", dept: "ASSEMBLY", defaultJob: "TORQUE TYM" },
-      { id: "30079", name: "น.ส. ส้ม", dept: "ASSEMBLY", defaultJob: "PACKING 1-2-3-4" },
-      { id: "30336", name: "น.ส. เอพินฟิว", dept: "Production /MC", defaultJob: "ตรวจสอบท้ายไลน์" },
-      { id: "10353", name: "น.ส. ขวัญเรือน แสนภูมิ", dept: "QA,QC", defaultJob: "IQA ASSY PD2" }
-    ];
+    const FALLBACK_EMPLOYEES = []; // Never ship employee records in a public page.
 
     const THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
@@ -369,7 +362,7 @@
     function saveLocal() {
       try {
         localStorage.setItem("nano_emp_app_v1", JSON.stringify({
-          lang: state.lang, empId: state.empId, signatures: state.signatures
+          lang: state.lang
         }));
       } catch (e) {}
     }
@@ -380,8 +373,7 @@
         if (raw) {
           const p = JSON.parse(raw);
           if (p.lang === "my" || p.lang === "th") state.lang = p.lang;
-          if (p.empId) state.empId = p.empId;
-          if (p.signatures) state.signatures = p.signatures;
+          // Legacy employee IDs and unsigned local signatures are not authentication.
         }
         const installed = localStorage.getItem("nano_emp_pwa_ok") === "1";
         const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -414,6 +406,11 @@
       el.textContent = msg;
       box.appendChild(el);
       setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function todayBangkok() {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map(x => [x.type, x.value]));
+      return p.year + "-" + p.month + "-" + p.day;
     }
 
     function normalizeDateStr(raw) {
@@ -473,34 +470,9 @@
     }
 
     async function fetchLiveSheets() {
-      const statusEl = document.getElementById("txt-sync-status");
-      const dotEl = document.getElementById("sync-dot");
-      if (statusEl) statusEl.textContent = t("syncing");
-      if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
-      try {
-        const res = await fetch(GAS_URL, { method: "GET" });
-        const data = await res.json();
-        if (data && data.ok) {
-          if (Array.isArray(data.employees) && data.employees.length) state.employees = data.employees;
-          if (Array.isArray(data.sheets)) {
-            state.sheets = data.sheets.map(sh => ({
-              ...sh,
-              date: normalizeDateStr(sh.date),
-              rows: (sh.rows || []).map(r => ({
-                ...r,
-                start: normalizeTimeStr(r.start),
-                end: normalizeTimeStr(r.end)
-              }))
-            }));
-          }
-          if (statusEl) statusEl.textContent = t("online");
-          if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
-          return true;
-        }
-      } catch (e) {
-        if (statusEl) statusEl.textContent = "Offline";
-        if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
-      }
+      // Block the legacy endpoint, which returned the entire employee roster and all OT sheets.
+      // Replace with authenticated, employee-scoped API before enabling this page.
+      document.getElementById("txt-sync-status").textContent = "Unavailable / ปิดชั่วคราว";
       return false;
     }
 
@@ -641,7 +613,7 @@
       // Employee data
       const pt = getEmpPayType(emp.id);
       const cycleMode = pt === "monthly" ? "monthly26" : "biweekly";
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = todayBangkok();
       const curPeriod = getPayrollPeriod(todayStr, cycleMode);
 
       document.getElementById("txt-emp-name").textContent = emp.name;
@@ -811,19 +783,7 @@
     });
 
     async function doLogin() {
-      const id = document.getElementById("input-emp-id").value.trim();
-      if (!id) { showToast(t("tEnterId"), "warning"); return; }
-      setLoading(true);
-      try {
-        await fetchLiveSheets();
-        const found = state.employees.find(e => String(e.id) === String(id));
-        if (!found) { showToast(t("tNotFound"), "error"); return; }
-        state.empId = found.id;
-        saveLocal();
-        render();
-      } finally {
-        setLoading(false);
-      }
+      showToast(state.lang === "my" ? "လုံခြုံသော အကောင့်စနစ် မရရှိသေးပါ။ HR ကို ဆက်သွယ်ပါ" : "ระงับการเข้าถึงชั่วคราวจนกว่าจะมีการยืนยันตัวตนพนักงาน กรุณาติดต่อ HR", "warning");
     }
     document.getElementById("btn-login").addEventListener("click", doLogin);
     document.getElementById("input-emp-id").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
@@ -837,7 +797,7 @@
     async function doRefresh() {
       setLoading(true);
       try {
-        await fetchLiveSheets();
+        if (!(await fetchLiveSheets())) { showToast(state.lang === "my" ? "ဆာဗာစနစ် မရရှိသေးပါ" : "ระบบพนักงานยังไม่พร้อมใช้งาน", "warning"); return; }
         showToast(t("tRefreshed"), "info");
         render();
       } finally {
@@ -848,7 +808,7 @@
     document.getElementById("btn-recheck-ot").addEventListener("click", doRefresh);
     document.getElementById("tab-btn-sign").addEventListener("click", () => { state.activeTab = "sign"; render(); });
     document.getElementById("tab-btn-history").addEventListener("click", () => {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = todayBangkok();
       const hasToday = state.sheets.some(sh => normalizeDateStr(sh.date) === todayStr && (sh.rows || []).some(r => String(r.id) === String(state.empId) && r.doOT));
       if (hasToday && !state.signatures[`${todayStr}|${state.empId}`]) {
         showToast(t("tMustSignFirst"), "warning");
@@ -860,21 +820,11 @@
     document.getElementById("select-hist-period").addEventListener("change", render);
 
     document.getElementById("btn-clear-sig").addEventListener("click", clearPad);
-    document.getElementById("btn-resign").addEventListener("click", () => {
-      const todayStr = new Date().toISOString().slice(0, 10);
-      delete state.signatures[`${todayStr}|${state.empId}`];
-      saveLocal();
-      render();
-    });
-    document.getElementById("btn-confirm-sig").addEventListener("click", () => {
-      if (!hasInk) { showToast(t("tDrawFirst"), "warning"); return; }
-      const canvas = document.getElementById("sig-canvas");
-      const todayStr = new Date().toISOString().slice(0, 10);
-      state.signatures[`${todayStr}|${state.empId}`] = { dataUrl: canvas.toDataURL("image/png"), signedAt: new Date().toISOString() };
-      saveLocal();
-      showToast(t("tSigned"), "success");
-      render();
-    });
+    for (const id of ["btn-resign", "btn-confirm-sig"]) {
+      document.getElementById(id).addEventListener("click", () => {
+        showToast(state.lang === "my" ? "ဆာဗာဖြင့် အတည်ပြုလက်မှတ်စနစ် မရရှိသေးပါ" : "ยังไม่เปิดระบบลายเซ็นกลาง กรุณาติดต่อ HR", "warning");
+      });
+    }
 
     // Bootstrap
     setupPWA();
