@@ -91,7 +91,7 @@ function hours(start,end){let d=minutes(end)-minutes(start);if(d<=0)fail('เว
 function employees(){return latest(TAB.employees);}
 function records(){return latest(TAB.sheets);}
 function signatureMap(){return latest(TAB.signatures);}
-function visibleEmployee(e){return {id:e.id,name:e.name,dept:e.dept,payType:e.payType,defaultJob:e.defaultJob,active:e.active};}
+function visibleEmployee(e){return {id:e.id,name:e.name,dept:e.dept,payType:e.payType,defaultJob:e.defaultJob,active:e.active,version:e.version};}
 function scopeSheet(a,s){return a.role==='hr'||a.role==='supervisor'&&s.dept===a.dept||a.role==='employee'&&s.rows.some(r=>r.id===a.empId&&r.doOT);}
 function bootstrap(a){
   const em=Object.values(employees()), sig=signatureMap();
@@ -149,7 +149,7 @@ function changeSheet(a,p,action){
   let s={...old,revision:old.revision+1,updatedAt:now(),updatedBy:a.user,reason};
   if(action==='update'){
     const x=p.sheet||{};if(!dateValid(x.date)||!['1x','1.5x','2x','3x'].includes(x.otRate))fail('ข้อมูลไม่ถูกต้อง');
-    s={...s,date:x.date,otRate:x.otRate,rows:normalizedRows(x.rows,employees(),old,a),status:'submitted',contentRevision:old.contentRevision+1};
+    s={...s,date:x.date,otRate:x.otRate,rows:normalizedRows(x.rows,employees(),old,a),status:'submitted',contentRevision:old.contentRevision+1,approvedAt:null,approvedBy:null};
     duplicateCheck(all,s);
   }else if(action==='approve'){
     if(old.status!=='submitted'||!old.rows.filter(r=>r.doOT).every(r=>r.actualVerified))fail('ต้องตรวจเวลาทำ OT จริงครบก่อนอนุมัติ');
