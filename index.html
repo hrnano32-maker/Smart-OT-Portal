@@ -155,22 +155,22 @@
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">เลือกแผนกและวันที่ ระบบจะดึงรายชื่อพนักงานและคำนวณงวดเงินเดือนให้อัตโนมัติ</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-share-sign-link" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1.5 transition shadow-xs" title="สร้าง QR Code ให้พนักงานสแกนเซ็นต์ใบโอทีนี้บนมือถือ">
-              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-              <span>QR โค้ดให้พนักงานเซ็นต์</span>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <button id="btn-share-sign-link" type="button" class="px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-xl sm:rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center gap-1.5 transition shadow-xs" title="สร้าง QR Code ให้พนักงานสแกนเซ็นต์ใบโอทีนี้บนมือถือ">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="truncate">QR พนักงานเซ็นต์</span>
             </button>
-            <button id="btn-copy-last-sheet" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 flex items-center gap-1.5 transition" title="ดึงรายชื่อและเวลาจากใบโอทีล่าสุดของแผนกนี้">
-              <i data-lucide="copy-check" class="w-3.5 h-3.5"></i>
-              <span>ดึงจากใบล่าสุดของแผนก</span>
+            <button id="btn-copy-last-sheet" type="button" class="px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-xl sm:rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 flex items-center justify-center gap-1.5 transition" title="ดึงรายชื่อและเวลาจากใบโอทีล่าสุดของแผนกนี้">
+              <i data-lucide="copy-check" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="truncate">ดึงใบล่าสุด</span>
             </button>
-            <button id="btn-new-sheet" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              <span>สร้างใบใหม่</span>
+            <button id="btn-new-sheet" type="button" class="px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-xl sm:rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="truncate">สร้างใบใหม่</span>
             </button>
-            <button id="btn-preview-official" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-              <span>ดูแบบฟอร์มทางการ / พิมพ์</span>
+            <button id="btn-preview-official" type="button" class="px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-xl sm:rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="truncate">พิมพ์แบบฟอร์ม</span>
             </button>
           </div>
         </div>
@@ -253,7 +253,7 @@
             <span id="create-summary-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
               ทำ OT: 0 คน (0 ชม.)
             </span>
-            <input id="search-ot-rows" type="text" placeholder="ค้นหาชื่อ/รหัสในใบนี้..." class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white w-44 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            <input id="search-ot-rows" type="text" placeholder="ค้นหาชื่อ/รหัสในใบนี้..." class="rounded-xl sm:rounded-lg border border-slate-300 px-3 py-2 sm:py-1 text-xs bg-white w-full sm:w-48 focus:outline-none focus:ring-2 focus:ring-slate-900" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-select-all-ot" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
@@ -269,8 +269,11 @@
           </div>
         </div>
 
-        <!-- Responsive Table -->
-        <div class="overflow-x-auto">
+        <!-- Mobile-First Card View (Zero Horizontal Scroll for Supervisors on Phones!) -->
+        <div id="ot-mobile-cards" class="md:hidden p-3 space-y-2.5 bg-slate-50/50"></div>
+
+        <!-- Desktop / Tablet Table View -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase border-b border-slate-200">
@@ -296,7 +299,7 @@
             <p>2. หลังส่งแล้วหัวหน้าแผนกจะไม่สามารถแก้ไขได้ หากต้องการแก้ไขต้องแจ้งฝ่ายบุคคล (HR) ปลดล็อกเท่านั้น</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-submit-hr" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition flex items-center gap-2 disabled:opacity-60">
+            <button id="btn-submit-hr" type="button" class="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60">
               <i data-lucide="send" class="w-4 h-4"></i>
               <span>ส่งใบโอทีให้ HR (ล็อกการแก้ไข)</span>
             </button>
@@ -925,6 +928,18 @@
     </div>
   </div>
 
+
+  <!-- ==================== GLOBAL CENTERED PROCESSING OVERLAY ==================== -->
+  <div id="global-busy-overlay" class="hidden fixed inset-0 z-[70] bg-slate-900/45 backdrop-blur-[2px] items-center justify-center p-6">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 px-7 py-6 max-w-xs w-full text-center space-y-3">
+      <div class="w-11 h-11 mx-auto rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+      <div>
+        <p id="global-busy-title" class="text-sm font-bold text-slate-900">กำลังดำเนินการ...</p>
+        <p id="global-busy-sub" class="text-xs text-slate-500 mt-1">กรุณารอสักครู่ ห้ามกดซ้ำ</p>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1339,8 +1354,22 @@
 
     async function cloudPost(payload, silentError = false) {
       if (!state.gasUrl || !state.gasUrl.startsWith("https://")) return { ok: true, localOnly: true };
+      const busyMsgMap = {
+        submit_sheet: "กำลังส่งใบโอทีให้ HR...",
+        hr_update_sheet: "กำลังบันทึกการแก้ไขใบโอที...",
+        hr_approve_sheet: "กำลังอนุมัติใบโอที...",
+        delete_sheet: "กำลังลบใบโอทีออกจากระบบ...",
+        add_employee: "กำลังเพิ่มรายชื่อพนักงาน...",
+        update_employee: "กำลังบันทึกการแก้ไขพนักงาน...",
+        delete_employee: "กำลังลบรายชื่อพนักงาน...",
+        seed_employees: "กำลังอัปโหลดรายชื่อพนักงาน...",
+        save_signature: "กำลังบันทึกลายเซ็นต์..."
+      };
+      const isEmpSign = payload && payload.action === "save_signature";
+      if (!isEmpSign) {
+        showGlobalBusy(busyMsgMap[payload && payload.action] || "กำลังดำเนินการ...", "กรุณารอสักครู่ ห้ามกดซ้ำ");
+      }
       try {
-        // Use text/plain to avoid CORS preflight with Google Apps Script Web Apps
         const res = await fetch(state.gasUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -1355,6 +1384,8 @@
       } catch (err) {
         if (!silentError) showToast("เกิดข้อผิดพลาดในการซิงก์ Google Sheets: " + err.message, "error");
         return { ok: false, error: err.message };
+      } finally {
+        if (!isEmpSign) hideGlobalBusy();
       }
     }
 
@@ -1398,6 +1429,30 @@
     // =========================================================================
     // 4. TOAST HELPER
     // =========================================================================
+    let busyDepth = 0;
+    function showGlobalBusy(title = "กำลังดำเนินการ...", sub = "กรุณารอสักครู่ ห้ามกดซ้ำ") {
+      busyDepth++;
+      const ov = document.getElementById("global-busy-overlay");
+      const tEl = document.getElementById("global-busy-title");
+      const sEl = document.getElementById("global-busy-sub");
+      if (tEl) tEl.textContent = title;
+      if (sEl) sEl.textContent = sub;
+      if (ov) {
+        ov.classList.remove("hidden");
+        ov.classList.add("flex");
+      }
+    }
+
+    function hideGlobalBusy() {
+      busyDepth = Math.max(0, busyDepth - 1);
+      if (busyDepth > 0) return;
+      const ov = document.getElementById("global-busy-overlay");
+      if (ov) {
+        ov.classList.add("hidden");
+        ov.classList.remove("flex");
+      }
+    }
+
     function showToast(msg, type = "info") {
       const container = document.getElementById("toast-container");
       const el = document.createElement("div");
@@ -1682,6 +1737,61 @@
           </tr>
         `;
       }).join("");
+
+      // Render Thumb-Friendly Mobile Cards (for Supervisors on Smartphones)
+      const mobileBox = document.getElementById("ot-mobile-cards");
+      if (mobileBox) {
+        mobileBox.innerHTML = d.rows.map((r, idx) => {
+          if (rowSearchQ && !String(r.id).toLowerCase().includes(rowSearchQ) && !String(r.name).toLowerCase().includes(rowSearchQ) && !String(r.job || "").toLowerCase().includes(rowSearchQ)) {
+            return "";
+          }
+          const cardStyle = r.doOT
+            ? "bg-white border-2 border-emerald-500 shadow-xs"
+            : "bg-white border border-slate-200 opacity-90";
+          const crossBadge = r.isCrossDept
+            ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">ช่วยจาก ${r.homeDept}</span>`
+            : "";
+          const sigHtml = r.doOT ? renderRealSignatureOnly(r.id, d.date, r.sigDataUrl) : "";
+          return `
+            <div class="rounded-2xl p-3.5 space-y-2.5 transition ${cardStyle}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-bold text-slate-400">#${idx + 1}</span>
+                    <span class="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${r.id}</span>
+                    ${crossBadge}
+                  </div>
+                  <p class="text-sm font-bold text-slate-900 mt-1 leading-snug">${r.name}</p>
+                </div>
+                <div class="inline-flex rounded-xl border border-slate-200 p-0.5 bg-slate-100 shrink-0">
+                  <button type="button" data-row="${idx}" data-val="true" ${locked ? "disabled" : ""} class="btn-toggle-ot px-3 py-2 rounded-lg text-xs font-bold transition ${r.doOT ? "bg-emerald-600 text-white shadow-xs" : "text-slate-500"} disabled:opacity-70">ทำ OT</button>
+                  <button type="button" data-row="${idx}" data-val="false" ${locked ? "disabled" : ""} class="btn-toggle-ot px-3 py-2 rounded-lg text-xs font-bold transition ${!r.doOT ? "bg-slate-700 text-white shadow-xs" : "text-slate-500"} disabled:opacity-70">ไม่ทำ</button>
+                </div>
+              </div>
+              ${r.doOT ? `
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">เริ่มงาน</label>
+                    <input type="time" data-row="${idx}" data-field="start" value="${r.start}" ${locked ? "disabled" : ""} class="row-input w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white disabled:bg-slate-100" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">เลิกงาน (${r.hours} ชม.)</label>
+                    <input type="time" data-row="${idx}" data-field="end" value="${r.end}" ${locked ? "disabled" : ""} class="row-input w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white disabled:bg-slate-100" />
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="text" data-row="${idx}" data-field="job" value="${(r.job || "").replace(/"/g, "&quot;")}" ${locked ? "disabled" : ""} placeholder="ระบุรายละเอียดงาน..." class="row-input flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white disabled:bg-slate-100" />
+                  ${r.isCrossDept && !locked ? `<button type="button" data-row="${idx}" class="btn-remove-cross p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200" title="นำออก"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ""}
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
+                  <span class="font-semibold text-slate-500">ลายเซ็นต์พนักงาน:</span>
+                  <div>${sigHtml}</div>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+      }
 
       document.getElementById("create-summary-pill").textContent = `ทำ OT: ${activeCount} คน (${Math.round(activeHours * 100) / 100} ชม.)`;
 
@@ -2638,8 +2748,13 @@
         document.getElementById("modal-cloud-settings").classList.remove("flex");
       });
       document.getElementById("btn-sync-now").addEventListener("click", async () => {
-        const ok = await cloudGet();
-        if (ok) showToast("ดึงข้อมูลล่าสุดจาก Google Sheets เรียบร้อย", "success");
+        showGlobalBusy("กำลังดึงข้อมูลล่าสุด...", "กรุณารอสักครู่");
+        try {
+          const ok = await cloudGet();
+          if (ok) showToast("ดึงข้อมูลล่าสุดจาก Google Sheets เรียบร้อย", "success");
+        } finally {
+          hideGlobalBusy();
+        }
       });
       document.getElementById("btn-save-gas-url").addEventListener("click", async () => {
         const url = document.getElementById("input-gas-url").value.trim();
@@ -2681,7 +2796,7 @@
       document.getElementById("btn-download-deploy-html").addEventListener("click", () => {
         const url = document.getElementById("input-gas-url").value.trim() || state.gasUrl;
         // Close all modals & clear toasts BEFORE snapshotting outerHTML so downloaded index.html opens clean!
-        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
+        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay"].forEach(mid => {
           const el = document.getElementById(mid);
           if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
         });
@@ -2852,6 +2967,38 @@
         openOfficialPrintModal(state.currentDraft);
       });
 
+      // Delegated events inside Mobile OT Cards (Phone Supervisors)
+      const mobileCardsEl = document.getElementById("ot-mobile-cards");
+      mobileCardsEl.addEventListener("click", (e) => {
+        if (isCurrentSheetLocked()) return;
+        const toggleBtn = e.target.closest(".btn-toggle-ot");
+        if (toggleBtn) {
+          const idx = Number(toggleBtn.dataset.row);
+          state.currentDraft.rows[idx].doOT = toggleBtn.dataset.val === "true";
+          renderCreateView();
+          return;
+        }
+        const remBtn = e.target.closest(".btn-remove-cross");
+        if (remBtn) {
+          const idx = Number(remBtn.dataset.row);
+          state.currentDraft.rows.splice(idx, 1);
+          renderCreateView();
+        }
+      });
+      mobileCardsEl.addEventListener("change", (e) => {
+        if (isCurrentSheetLocked()) return;
+        const inp = e.target.closest(".row-input");
+        if (!inp) return;
+        const idx = Number(inp.dataset.row);
+        const field = inp.dataset.field;
+        const row = state.currentDraft.rows[idx];
+        row[field] = inp.value;
+        if (field === "start" || field === "end") {
+          row.hours = calcHours(row.start, row.end);
+          renderCreateView();
+        }
+      });
+
       // Delegated events inside OT table
       document.getElementById("ot-table-body").addEventListener("click", (e) => {
         if (isCurrentSheetLocked()) return;
@@ -2962,6 +3109,8 @@
         renderCreateView();
       });
       document.getElementById("btn-add-temp-emp").addEventListener("click", async () => {
+        const addBtn = document.getElementById("btn-add-temp-emp");
+        if (addBtn.disabled) return;
         const id = document.getElementById("temp-emp-id").value.trim();
         const name = document.getElementById("temp-emp-name").value.trim();
         const jobVal = (document.getElementById("temp-emp-job").value || "").trim();
@@ -2979,10 +3128,15 @@
         const curDept = state.currentDraft.dept;
         const finalJob = jobVal || `ปฏิบัติงานแผนก ${curDept}`;
 
-        if (saveToMaster && !state.employees.some(e => String(e.id) === String(id))) {
-          const newEmp = { id, name, dept: curDept, defaultJob: finalJob, sigText: name.split(" ").pop() };
-          await cloudPost({ action: "add_employee", employee: newEmp }, true);
-          state.employees.push(newEmp);
+        addBtn.disabled = true;
+        try {
+          if (saveToMaster && !state.employees.some(e => String(e.id) === String(id))) {
+            const newEmp = { id, name, dept: curDept, defaultJob: finalJob, sigText: name.split(" ").pop() };
+            await cloudPost({ action: "add_employee", employee: newEmp }, true);
+            state.employees.push(newEmp);
+          }
+        } finally {
+          addBtn.disabled = false;
         }
 
         state.currentDraft.rows.push({
@@ -3519,7 +3673,7 @@
       }
       renderAll();
     });
-    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup"].forEach(mid => {
+    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay"].forEach(mid => {
       const el = document.getElementById(mid);
       if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
     });
