@@ -223,21 +223,22 @@
             </div>
           </div>
           <div>
-            <label for="input-requester" class="block text-xs font-semibold text-slate-600 mb-1">ผู้ขอ (Request By)</label>
+            <label for="input-requester" class="block text-xs font-semibold text-slate-600 mb-1">ผู้ขอ (Request By) <span class="text-rose-600">*</span></label>
             <input id="input-requester" type="text" placeholder="ชื่อผู้ขออนุมัติ" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
           </div>
           <div>
-            <label for="input-checker" class="block text-xs font-semibold text-slate-600 mb-1">ผู้ตรวจ (Check By)</label>
+            <label for="input-checker" class="block text-xs font-semibold text-slate-600 mb-1">ผู้ตรวจ (Check By) <span class="text-rose-600">*</span></label>
             <input id="input-checker" type="text" placeholder="ชื่อผู้ตรวจสอบ" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
           </div>
           <div>
-            <label for="input-approver" class="block text-xs font-semibold text-slate-600 mb-1">ผู้อนุมัติ (Approved By)</label>
+            <label for="input-approver" class="block text-xs font-semibold text-slate-600 mb-1">ผู้อนุมัติ (Approved By) <span class="text-rose-600">*</span></label>
             <input id="input-approver" type="text" placeholder="ชื่อผู้อนุมัติ" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
           </div>
         </div>
         <!-- Quick Shift Presets for Supervisors -->
         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
           <span class="text-xs font-semibold text-slate-500">เลือกเวลาด่วน (ใช้กับทุกคน):</span>
+          <button type="button" data-start="07:00" data-end="08:00" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">1 ชม. (07:00–08:00)</button>
           <button type="button" data-start="17:15" data-end="20:15" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">3 ชม. (17:15–20:15)</button>
           <button type="button" data-start="17:15" data-end="22:15" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">5 ชม. (17:15–22:15)</button>
           <button type="button" data-start="08:00" data-end="17:00" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">วันหยุด 8 ชม. (08:00–17:00)</button>
@@ -1399,9 +1400,9 @@
         dept,
         cycleMode,
         otRate: "1.5x",
-        requester: `หัวหน้าแผนก ${dept}`,
+        requester: "",
         checker: "",
-        approver: "ผู้จัดการฝ่าย",
+        approver: "",
         status: "draft",
         submittedAt: null,
         rows: deptEmps.map(e => ({
@@ -2934,12 +2935,15 @@
       });
       document.getElementById("input-requester").addEventListener("input", (e) => {
         state.currentDraft.requester = e.target.value;
+        e.target.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
       });
       document.getElementById("input-checker").addEventListener("input", (e) => {
         state.currentDraft.checker = e.target.value;
+        e.target.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
       });
       document.getElementById("input-approver").addEventListener("input", (e) => {
         state.currentDraft.approver = e.target.value;
+        e.target.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
       });
       document.getElementById("btn-apply-time-all").addEventListener("click", () => {
         const s = document.getElementById("input-default-start").value;
@@ -3061,6 +3065,29 @@
         const activeRows = state.currentDraft.rows.filter(r => r.doOT);
         if (!activeRows.length) {
           showToast("กรุณาติ๊กเลือก 'ทำ OT' อย่างน้อย 1 คนก่อนส่งให้ HR", "warning");
+          return;
+        }
+        // Validate all 3 required signer fields: Request By, Check By, Approved By
+        const reqEl = document.getElementById("input-requester");
+        const chkEl = document.getElementById("input-checker");
+        const appEl = document.getElementById("input-approver");
+        const missing = [];
+        [
+          { el: reqEl, val: (state.currentDraft.requester || "").trim(), label: "ผู้ขอ (Request By)" },
+          { el: chkEl, val: (state.currentDraft.checker || "").trim(), label: "ผู้ตรวจ (Check By)" },
+          { el: appEl, val: (state.currentDraft.approver || "").trim(), label: "ผู้อนุมัติ (Approved By)" }
+        ].forEach(item => {
+          if (!item.val) {
+            missing.push(item);
+            item.el.classList.add("border-rose-500", "ring-2", "ring-rose-200");
+          } else {
+            item.el.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
+          }
+        });
+        if (missing.length) {
+          missing[0].el.focus();
+          missing[0].el.scrollIntoView({ behavior: "smooth", block: "center" });
+          showToast("กรุณากรอกให้ครบทั้ง 3 ช่องก่อนส่ง: " + missing.map(m => m.label).join(", "), "error");
           return;
         }
         const dup = state.sheets.find(sh => sh.date === state.currentDraft.date && sh.dept === state.currentDraft.dept);
