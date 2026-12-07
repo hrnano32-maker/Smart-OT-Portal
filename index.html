@@ -235,13 +235,23 @@
             <input id="input-approver" type="text" placeholder="ชื่อผู้อนุมัติ" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
           </div>
         </div>
-        <!-- Quick Shift Presets for Supervisors -->
-        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-          <span class="text-xs font-semibold text-slate-500">เลือกเวลาด่วน (ใช้กับทุกคน):</span>
-          <button type="button" data-start="07:00" data-end="08:00" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">1 ชม. (07:00–08:00)</button>
-          <button type="button" data-start="17:15" data-end="20:15" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">3 ชม. (17:15–20:15)</button>
-          <button type="button" data-start="17:15" data-end="22:15" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">5 ชม. (17:15–22:15)</button>
-          <button type="button" data-start="08:00" data-end="17:00" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">วันหยุด 8 ชม. (08:00–17:00)</button>
+        <!-- OT Session (Morning / Evening same-day support) + Quick Shift Presets -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500">ช่วงโอที:</span>
+            <select id="input-ot-session" class="rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-800 px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="โอทีเย็น">โอทีเย็น (หลังเลิกงาน)</option>
+              <option value="โอทีเช้า">โอทีเช้า (ก่อนเข้างาน)</option>
+              <option value="โอทีวันหยุด">โอทีวันหยุด (เต็มวัน)</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-slate-500">เวลาด่วน:</span>
+            <button type="button" data-session="โอทีเช้า" data-start="07:00" data-end="08:00" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-200 transition">เช้า 1 ชม. (07:00–08:00)</button>
+            <button type="button" data-session="โอทีเย็น" data-start="17:15" data-end="20:15" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">เย็น 3 ชม. (17:15–20:15)</button>
+            <button type="button" data-session="โอทีเย็น" data-start="17:15" data-end="22:15" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">เย็น 5 ชม. (17:15–22:15)</button>
+            <button type="button" data-session="โอทีวันหยุด" data-start="08:00" data-end="17:00" class="btn-quick-shift px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">วันหยุด 8 ชม. (08:00–17:00)</button>
+          </div>
         </div>
       </div>
 
@@ -312,8 +322,8 @@
     <!-- ==================== VIEW 2: SUMMARY & PAYROLL ==================== -->
     <section id="view-summary" class="hidden space-y-5">
       <!-- Filter Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-end justify-between gap-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+        <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
           <div>
             <label for="filter-paytype" class="block text-xs font-semibold text-slate-600 mb-1">ประเภทพนักงาน & การตัดวิก</label>
             <select id="filter-paytype" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white">
@@ -335,8 +345,8 @@
             <select id="filter-emp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white"></select>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-export-csv" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+        <div class="w-full lg:w-auto flex items-center gap-2 shrink-0">
+          <button id="btn-export-csv" type="button" class="w-full lg:w-auto justify-center px-4 py-2.5 lg:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition whitespace-nowrap">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>Export CSV (ทำเงินเดือน)</span>
           </button>
@@ -961,7 +971,8 @@
       "QA,QC",
       "สโตร์ Subpart",
       "ASSY MAS. 4W",
-      "Production /CL"
+      "Production /CL",
+      "จัดส่ง"
     ];
 
     const DEFAULT_SHIFT_BY_DEPT = {
@@ -971,7 +982,8 @@
       "QA,QC": { start: "17:15", end: "20:15" },
       "สโตร์ Subpart": { start: "17:15", end: "20:15" },
       "ASSY MAS. 4W": { start: "17:15", end: "22:15" },
-      "Production /CL": { start: "17:15", end: "20:15" }
+      "Production /CL": { start: "17:15", end: "20:15" },
+      "จัดส่ง": { start: "07:00", end: "08:00" }
     };
 
     const INITIAL_EMPLOYEES = [
@@ -1094,6 +1106,14 @@
         map.set(String(e.id).trim(), { ...e, id: String(e.id).trim() });
       });
       return Array.from(map.values());
+    }
+
+    function inferSheetSession(sheet) {
+      if (sheet && sheet.otSession) return sheet.otSession;
+      const firstActive = sheet && (sheet.rows || []).find(r => r.doOT) || (sheet && sheet.rows && sheet.rows[0]);
+      const st = firstActive && firstActive.start ? String(firstActive.start) : "";
+      if (st && st < "12:00") return st === "08:00" && firstActive.end >= "16:00" ? "โอทีวันหยุด" : "โอทีเช้า";
+      return "โอทีเย็น";
     }
 
     function calcHours(start, end) {
@@ -1400,6 +1420,7 @@
         dept,
         cycleMode,
         otRate: "1.5x",
+        otSession: dept === "จัดส่ง" ? "โอทีเช้า" : "โอทีเย็น",
         requester: "",
         checker: "",
         approver: "",
@@ -1603,6 +1624,9 @@
       const rateSel = document.getElementById("input-ot-rate");
       rateSel.value = d.otRate || "1.5x";
       rateSel.disabled = locked;
+      const sessSel = document.getElementById("input-ot-session");
+      sessSel.value = d.otSession || inferSheetSession(d);
+      sessSel.disabled = locked;
       cycleSel.value = d.cycleMode;
       cycleSel.disabled = locked;
       reqInput.value = d.requester || "";
@@ -2017,7 +2041,7 @@
             <tr class="hover:bg-slate-50">
               <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${formatThaiDate(s.date)}</td>
               <td class="py-3 px-4 text-xs text-slate-600">${p.label}</td>
-              <td class="py-3 px-4 font-bold text-slate-900">${s.dept} <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${s.otRate || "1.5x"}</span></td>
+              <td class="py-3 px-4 font-bold text-slate-900">${s.dept} <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${inferSheetSession(s) === "โอทีเช้า" ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${inferSheetSession(s)}</span> <span class="ml-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${s.otRate || "1.5x"}</span></td>
               <td class="py-3 px-4 text-center font-bold text-indigo-700">${activeRows.length} คน</td>
               <td class="py-3 px-4 text-center font-bold text-emerald-700">${Math.round(hrs * 100) / 100} ชม.</td>
               <td class="py-3 px-4">${statusPill}</td>
@@ -2152,7 +2176,7 @@
 
           <div class="flex flex-wrap justify-between text-xs font-semibold mb-3 px-1">
             <span>ประจำวันที่ ${d} เดือน ${THAI_MONTHS_FULL[m - 1]} พ.ศ. ${y + 543}</span>
-            <span>แผนก / ฝ่าย : <strong class="underline">${sheet.dept}</strong></span>
+            <span>แผนก / ฝ่าย : <strong class="underline">${sheet.dept}</strong> (${inferSheetSession(sheet)})</span>
           </div>
 
           <table class="w-full border-collapse border border-slate-800 text-xs">
@@ -2521,17 +2545,17 @@
       if (d && d.date) {
         const row = d.rows.find(r => String(r.id) === String(empId) && r.doOT);
         if (row) {
-          seen.add(`${d.date}|${d.dept}`);
+          seen.add(`${d.date}|${d.dept}|${row.start}`);
           list.push({ source: "draft", sheet: d, row });
         }
       }
-      // 2. All submitted/approved sheets from Google Sheets
+      // 2. All submitted/approved sheets from Google Sheets (supports Morning + Evening OT on same day!)
       state.sheets.forEach(sh => {
         const cleanDate = normalizeDateStr(sh.date);
         if (!cleanDate) return;
         const row = (sh.rows || []).find(r => String(r.id) === String(empId) && r.doOT);
-        if (row && !seen.has(`${cleanDate}|${sh.dept}`)) {
-          seen.add(`${cleanDate}|${sh.dept}`);
+        if (row && !seen.has(`${cleanDate}|${sh.dept}|${row.start}`)) {
+          seen.add(`${cleanDate}|${sh.dept}|${row.start}`);
           list.push({ source: "sheet", sheet: { ...sh, date: cleanDate }, row });
         }
       });
@@ -2549,7 +2573,7 @@
       const targets = getAllOTTargetsForEmployee(empId);
       if (!targets.length) return null;
       if (state.selectedSignDate) {
-        const match = targets.find(x => x.sheet.date === state.selectedSignDate);
+        const match = targets.find(x => `${x.sheet.date}|${x.row.start}` === state.selectedSignDate || x.sheet.date === state.selectedSignDate);
         if (match) return match;
       }
       return targets[0];
@@ -2588,7 +2612,7 @@
         const row = sh.rows.find(r => String(r.id) === String(emp.id) && r.doOT);
         if (row) {
           const p = getPayrollPeriod(sh.date, cycleMode);
-          seenKeys.add(`${sh.date}|${sh.dept}`);
+          seenKeys.add(`${sh.date}|${sh.dept}|${row.start}`);
           allRecs.push({
             date: sh.date, periodKey: p.key, periodLabel: p.label,
             dept: sh.dept, start: row.start, end: row.end, hours: Number(row.hours) || 0,
@@ -2600,7 +2624,7 @@
       if (state.currentDraft && state.currentDraft.status === "draft") {
         const d = state.currentDraft;
         const row = d.rows.find(r => String(r.id) === String(emp.id) && r.doOT);
-        if (row && !seenKeys.has(`${d.date}|${d.dept}`)) {
+        if (row && !seenKeys.has(`${d.date}|${d.dept}|${row.start}`)) {
           const p = getPayrollPeriod(d.date, cycleMode);
           allRecs.push({
             date: d.date, periodKey: p.key, periodLabel: p.label,
@@ -2631,12 +2655,13 @@
         dateSel.innerHTML = allTargets.map(item => {
           const isSigned = !!(state.mobileSignatures[`${item.sheet.date}|${emp.id}`] || item.row.sigDataUrl);
           const tag = isSigned ? `✓ ${t("signedTag")}` : `● ${t("unsignedTag")}`;
-          return `<option value="${item.sheet.date}">${formatThaiDate(item.sheet.date)} — ${item.sheet.dept} (${item.row.hours} ${t("unitHr")}) [${tag}]</option>`;
+          return `<option value="${item.sheet.date}|${item.row.start}">${formatThaiDate(item.sheet.date)} ${inferSheetSession(item.sheet)} (${item.row.start}–${item.row.end} • ${item.row.hours} ${t("unitHr")}) [${tag}]</option>`;
         }).join("");
         const activeTargetPre = findActiveOTForEmployee(emp.id);
         if (activeTargetPre) {
-          state.selectedSignDate = activeTargetPre.sheet.date;
-          dateSel.value = activeTargetPre.sheet.date;
+          const valKey = `${activeTargetPre.sheet.date}|${activeTargetPre.row.start}`;
+          state.selectedSignDate = valKey;
+          dateSel.value = valKey;
         }
       } else {
         pickerWrap.classList.add("hidden");
@@ -2873,6 +2898,7 @@
           if (isCurrentSheetLocked()) return;
           const st = btn.dataset.start;
           const en = btn.dataset.end;
+          if (btn.dataset.session) state.currentDraft.otSession = btn.dataset.session;
           const h = calcHours(st, en);
           document.getElementById("input-default-start").value = st;
           document.getElementById("input-default-end").value = en;
@@ -2916,6 +2942,16 @@
       });
       document.getElementById("input-ot-rate").addEventListener("change", (e) => {
         state.currentDraft.otRate = e.target.value;
+      });
+      document.getElementById("input-ot-session").addEventListener("change", (e) => {
+        const sess = e.target.value;
+        state.currentDraft.otSession = sess;
+        const preset = sess === "โอทีเช้า" ? { s: "07:00", e: "08:00" } : sess === "โอทีวันหยุด" ? { s: "08:00", e: "17:00" } : { s: "17:15", e: "20:15" };
+        document.getElementById("input-default-start").value = preset.s;
+        document.getElementById("input-default-end").value = preset.e;
+        const h = calcHours(preset.s, preset.e);
+        state.currentDraft.rows.forEach(r => { r.start = preset.s; r.end = preset.e; r.hours = h; });
+        renderCreateView();
       });
       document.getElementById("btn-confirm-cancel").addEventListener("click", () => {
         state.confirmCallback = null;
@@ -3090,11 +3126,12 @@
           showToast("กรุณากรอกให้ครบทั้ง 3 ช่องก่อนส่ง: " + missing.map(m => m.label).join(", "), "error");
           return;
         }
-        const dup = state.sheets.find(sh => sh.date === state.currentDraft.date && sh.dept === state.currentDraft.dept);
+        const curSess = state.currentDraft.otSession || inferSheetSession(state.currentDraft);
+        const dup = state.sheets.find(sh => sh.date === state.currentDraft.date && sh.dept === state.currentDraft.dept && inferSheetSession(sh) === curSess);
         if (dup) {
           openConfirmDialog(
-            "พบใบโอทีของแผนกและวันที่นี้ในระบบแล้ว",
-            `แผนก ${state.currentDraft.dept} ส่งใบโอทีวันที่ ${formatThaiDate(state.currentDraft.date)} ไปแล้ว ต้องการส่งใบนี้เพิ่มเป็นใบเสริมหรือไม่?`,
+            "พบใบโอทีของแผนก วันที่ และช่วงเวลานี้ในระบบแล้ว",
+            `แผนก ${state.currentDraft.dept} ส่งใบ ${curSess} วันที่ ${formatThaiDate(state.currentDraft.date)} ไปแล้ว ต้องการส่งใบนี้เพิ่มเป็นใบเสริมหรือไม่?`,
             "ยืนยันส่งใบเสริม",
             "px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold",
             executeSubmitToHR
