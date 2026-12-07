@@ -244,6 +244,11 @@
               <option value="โอทีเช้า">โอทีเช้า (ก่อนเข้างาน)</option>
               <option value="โอทีวันหยุด">โอทีวันหยุด (เต็มวัน)</option>
             </select>
+            <button id="btn-open-paint-room" type="button" class="px-3 py-1 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="paintbrush" class="w-3.5 h-3.5"></i>
+              <span>ค่าห้องสี</span>
+              <span id="badge-paint-today" class="px-1.5 py-0.2 rounded-full bg-fuchsia-600 text-white text-[10px] font-bold hidden">0</span>
+            </button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-semibold text-slate-500">เวลาด่วน:</span>
@@ -392,6 +397,7 @@
             <button id="btn-subtab-sheets" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">ใบโอทีแยกตามแผนก</button>
             <button id="btn-subtab-emp" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">สรุปรายงวด (รายบุคคล)</button>
             <button id="btn-subtab-daily" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">สรุปรายวัน (เจาะรายคน)</button>
+            <button id="btn-subtab-paint" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">สรุปค่าห้องสี</button>
           </div>
           <span class="text-xs text-slate-500">สลับเป็นโหมด HR Admin ด้านบน เพื่อปลดล็อกแก้ไขหรือกดอนุมัติ</span>
         </div>
@@ -449,6 +455,30 @@
               </tr>
             </thead>
             <tbody id="summary-daily-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Subtab D: Paint Room Summary (นับช่วงเวลาละ 1 งาน) -->
+        <div id="subtab-paint-container" class="hidden overflow-x-auto">
+          <div class="px-4 py-2.5 bg-fuchsia-50/70 border-b border-fuchsia-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-fuchsia-900">สรุปค่าห้องสีประจำงวดที่เลือก (ช่วง 08:00–17:00 = 1 งาน | ช่วง 17:15–20:15 = 1 งาน)</span>
+            <button id="btn-export-paint-csv" type="button" class="px-3 py-1 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export CSV ค่าห้องสี</span>
+            </button>
+          </div>
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <th class="py-3 px-4">รหัสพนักงาน</th>
+                <th class="py-3 px-4">ชื่อ-สกุล</th>
+                <th class="py-3 px-4">แผนก</th>
+                <th class="py-3 px-4 text-center">ช่วง 08:00–17:00 (งาน)</th>
+                <th class="py-3 px-4 text-center">ช่วง 17:15–20:15 (งาน)</th>
+                <th class="py-3 px-4 text-center">รวมทั้งหมด (งาน)</th>
+              </tr>
+            </thead>
+            <tbody id="summary-paint-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
@@ -951,6 +981,75 @@
     </div>
   </div>
 
+
+  <!-- ==================== MODAL: PAINT ROOM ALLOWANCE (ค่าห้องสี) ==================== -->
+  <div id="modal-paint-room" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-fuchsia-50">
+        <div>
+          <h3 class="font-bold text-fuchsia-950 text-sm flex items-center gap-2">
+            <i data-lucide="paintbrush" class="w-4 h-4 text-fuchsia-600"></i>
+            <span>บันทึกค่าห้องสี (นับช่วงเวลาละ 1 งาน)</span>
+          </h3>
+          <p id="paint-modal-date-info" class="text-[11px] text-fuchsia-700 mt-0.5">-</p>
+        </div>
+        <button id="btn-close-paint-modal" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4 overflow-y-auto">
+        <!-- Select Time Slots (1 งาน each) -->
+        <div class="space-y-1.5">
+          <span class="block text-xs font-bold text-slate-700">1. เลือกช่วงเวลาที่เข้าห้องสี (นับช่วงละ 1 งาน):</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-fuchsia-50/50">
+              <input id="chk-paint-day" type="checkbox" checked class="rounded border-slate-300 text-fuchsia-600 w-4 h-4" />
+              <div class="text-xs">
+                <p class="font-bold text-slate-900">08:00 – 17:00 น.</p>
+                <p class="text-[10px] text-slate-500">กะปกติ (นับ 1 งาน)</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-fuchsia-50/50">
+              <input id="chk-paint-ot" type="checkbox" class="rounded border-slate-300 text-fuchsia-600 w-4 h-4" />
+              <div class="text-xs">
+                <p class="font-bold text-slate-900">17:15 – 20:15 น.</p>
+                <p class="text-[10px] text-slate-500">ช่วงโอที (นับ 1 งาน)</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Pick from existing employee list OR type ID & Name -->
+        <div class="space-y-2">
+          <span class="block text-xs font-bold text-slate-700">2. เลือกชื่อพนักงาน หรือ พิมพ์รหัสและชื่อ:</span>
+          <div class="flex gap-2">
+            <select id="paint-emp-select" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white"></select>
+            <button id="btn-paint-add-selected" type="button" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold whitespace-nowrap transition">
+              + เพิ่มจากรายชื่อ
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <input id="paint-manual-id" type="text" placeholder="พิมพ์รหัส (เช่น 30268)" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+            <input id="paint-manual-name" type="text" placeholder="ชื่อ-สกุล (ค้นอัตโนมัติ)" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+            <button id="btn-paint-add-manual" type="button" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-2.5 py-2">
+              + เพิ่มด้วยรหัส
+            </button>
+          </div>
+        </div>
+
+        <!-- Recorded List for This Date -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">รายชื่อผู้ได้รับค่าห้องสีของวันนี้:</span>
+            <span id="paint-today-total" class="text-xs font-bold text-fuchsia-700">รวม 0 งาน</span>
+          </div>
+          <div id="paint-today-list" class="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-48 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1286,6 +1385,7 @@
       lang: "th", // "th" (default) | "my" (Myanmar)
       selectedSignDate: null, // selected date in Employee Multi-Day Signing selector
       checkerMap: {}, // { sheetId: checkerName }
+      paintRoomRecords: [], // [{ id, date, empId, name, dept, slot: "08:00-17:00" | "17:15-20:15", jobs: 1 }]
       employees: [...INITIAL_EMPLOYEES],
       sheets: [],
       currentDraft: null,
@@ -1302,6 +1402,7 @@
           mobileSignatures: state.mobileSignatures,
           lang: state.lang,
           checkerMap: state.checkerMap,
+          paintRoomRecords: state.paintRoomRecords,
           employees: state.employees,
           sheets: state.sheets
         }));
@@ -1320,6 +1421,7 @@
           if (parsed.mobileSignatures && typeof parsed.mobileSignatures === "object") state.mobileSignatures = parsed.mobileSignatures;
           if (parsed.lang === "my" || parsed.lang === "th") state.lang = parsed.lang;
           if (parsed.checkerMap && typeof parsed.checkerMap === "object") state.checkerMap = parsed.checkerMap;
+          if (Array.isArray(parsed.paintRoomRecords)) state.paintRoomRecords = parsed.paintRoomRecords;
           if (Array.isArray(parsed.employees) && parsed.employees.length) state.employees = dedupeEmployees(parsed.employees);
           if (Array.isArray(parsed.sheets) && parsed.sheets.length) state.sheets = parsed.sheets;
         }
@@ -1627,6 +1729,16 @@
       const sessSel = document.getElementById("input-ot-session");
       sessSel.value = d.otSession || inferSheetSession(d);
       sessSel.disabled = locked;
+      const paintTodayCount = (state.paintRoomRecords || []).filter(r => r.date === d.date).length;
+      const paintBadge = document.getElementById("badge-paint-today");
+      if (paintBadge) {
+        if (paintTodayCount > 0) {
+          paintBadge.textContent = `${paintTodayCount} งาน`;
+          paintBadge.classList.remove("hidden");
+        } else {
+          paintBadge.classList.add("hidden");
+        }
+      }
       cycleSel.value = d.cycleMode;
       cycleSel.disabled = locked;
       reqInput.value = d.requester || "";
@@ -2013,7 +2125,8 @@
       const subtabs = [
         { key: "sheets", btn: "btn-subtab-sheets", box: "subtab-sheets-container" },
         { key: "emp", btn: "btn-subtab-emp", box: "subtab-emp-container" },
-        { key: "daily", btn: "btn-subtab-daily", box: "subtab-daily-container" }
+        { key: "daily", btn: "btn-subtab-daily", box: "subtab-daily-container" },
+        { key: "paint", btn: "btn-subtab-paint", box: "subtab-paint-container" }
       ];
       subtabs.forEach(st => {
         const b = document.getElementById(st.btn);
@@ -2079,6 +2192,48 @@
             <td class="py-2.5 px-4 text-center">${empList.reduce((s, x) => s + x.days, 0)} วัน</td>
             <td class="py-2.5 px-4 text-center text-emerald-700">${Math.round(totalHours * 100) / 100} ชม.</td>
             <td class="py-2.5 px-4"></td>
+          </tr>
+        `;
+      }
+
+      // Subtab D: Paint Room Summary (08:00-17:00 = 1 งาน, 17:15-20:15 = 1 งาน)
+      const paintAgg = new Map();
+      (state.paintRoomRecords || []).forEach(pr => {
+        const p = getPayrollPeriod(pr.date, cycleModeForView);
+        if (selPeriod !== "ALL" && p.key !== selPeriod) return;
+        if (selDept !== "ALL" && pr.dept !== selDept) return;
+        const pt = getEmpPayType(pr.empId);
+        if (selPayType !== "ALL" && pt !== selPayType) return;
+        if (selEmp !== "ALL" && String(pr.empId) !== String(selEmp)) return;
+        if (!paintAgg.has(pr.empId)) {
+          paintAgg.set(pr.empId, { empId: pr.empId, name: pr.name, dept: pr.dept, dayJobs: 0, otJobs: 0 });
+        }
+        const rec = paintAgg.get(pr.empId);
+        if (pr.slot === "08:00-17:00") rec.dayJobs += 1;
+        else rec.otJobs += 1;
+      });
+      const paintBody = document.getElementById("summary-paint-body");
+      const paintList = Array.from(paintAgg.values()).sort((a, b) => (b.dayJobs + b.otJobs) - (a.dayJobs + a.otJobs));
+      if (!paintList.length) {
+        paintBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลค่าห้องสีในงวดที่เลือก</td></tr>`;
+      } else {
+        const totDay = paintList.reduce((s, x) => s + x.dayJobs, 0);
+        const totOt = paintList.reduce((s, x) => s + x.otJobs, 0);
+        paintBody.innerHTML = paintList.map(x => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-4 font-mono text-xs font-bold text-slate-700">${x.empId}</td>
+            <td class="py-2.5 px-4 font-semibold text-slate-900">${x.name}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-600">${x.dept}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-slate-700">${x.dayJobs}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-indigo-700">${x.otJobs}</td>
+            <td class="py-2.5 px-4 text-center font-extrabold text-fuchsia-700">${x.dayJobs + x.otJobs} งาน</td>
+          </tr>
+        `).join("") + `
+          <tr class="bg-fuchsia-50/70 font-bold text-slate-900 border-t-2 border-fuchsia-200">
+            <td class="py-2.5 px-4" colspan="3">รวมทั้งหมด (${paintList.length} คน)</td>
+            <td class="py-2.5 px-4 text-center">${totDay}</td>
+            <td class="py-2.5 px-4 text-center">${totOt}</td>
+            <td class="py-2.5 px-4 text-center text-fuchsia-800">${totDay + totOt} งาน</td>
           </tr>
         `;
       }
@@ -2822,7 +2977,7 @@
       document.getElementById("btn-download-deploy-html").addEventListener("click", () => {
         const url = document.getElementById("input-gas-url").value.trim() || state.gasUrl;
         // Close all modals & clear toasts BEFORE snapshotting outerHTML so downloaded index.html opens clean!
-        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay"].forEach(mid => {
+        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room"].forEach(mid => {
           const el = document.getElementById(mid);
           if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
         });
@@ -3240,6 +3395,126 @@
       document.getElementById("btn-subtab-daily").addEventListener("click", () => {
         state.summarySubTab = "daily";
         renderSummaryView();
+      });
+      document.getElementById("btn-subtab-paint").addEventListener("click", () => {
+        state.summarySubTab = "paint";
+        renderSummaryView();
+      });
+      document.getElementById("btn-export-paint-csv").addEventListener("click", () => {
+        const selPayType = document.getElementById("filter-paytype").value || "ALL";
+        const cycleMode = selPayType === "monthly" ? "monthly26" : "biweekly";
+        const selPeriod = document.getElementById("filter-period").value;
+        const selDept = document.getElementById("filter-dept").value;
+        const selEmp = document.getElementById("filter-emp").value;
+        const rows = [["วันที่", "งวดเงินเดือน", "รหัสพนักงาน", "ชื่อ-สกุล", "แผนก", "ช่วงเวลาห้องสี", "จำนวนงาน"]];
+        (state.paintRoomRecords || []).forEach(pr => {
+          const p = getPayrollPeriod(pr.date, cycleMode);
+          if (selPeriod !== "ALL" && p.key !== selPeriod) return;
+          if (selDept !== "ALL" && pr.dept !== selDept) return;
+          if (selPayType !== "ALL" && getEmpPayType(pr.empId) !== selPayType) return;
+          if (selEmp !== "ALL" && String(pr.empId) !== String(selEmp)) return;
+          rows.push([pr.date, p.label, pr.empId, pr.name, pr.dept, pr.slot, 1]);
+        });
+        downloadCSV(rows, `NANO_PaintRoom_${selPeriod}.csv`);
+        showToast("ดาวน์โหลดไฟล์ CSV ค่าห้องสีเรียบร้อย", "success");
+      });
+
+      // Paint Room Modal Logic
+      function renderPaintRoomModal() {
+        const curDate = state.currentDraft.date;
+        const period = getPayrollPeriod(curDate, state.currentDraft.cycleMode);
+        document.getElementById("paint-modal-date-info").textContent = `วันที่ ${formatThaiDate(curDate)} • ${period.label}`;
+        const sel = document.getElementById("paint-emp-select");
+        sel.innerHTML = dedupeEmployees(state.employees).map(e => `<option value="${e.id}">${e.id} — ${e.name} (${e.dept})</option>`).join("");
+
+        const todayList = (state.paintRoomRecords || []).filter(r => r.date === curDate);
+        document.getElementById("paint-today-total").textContent = `รวม ${todayList.length} งาน`;
+        const listBox = document.getElementById("paint-today-list");
+        if (!todayList.length) {
+          listBox.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">ยังไม่มีรายชื่อค่าห้องสีในวันนี้</div>`;
+        } else {
+          listBox.innerHTML = todayList.map(r => `
+            <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <p class="font-bold text-slate-900">${r.empId} — ${r.name}</p>
+                <p class="text-[11px] text-slate-500">${r.dept} • <span class="font-bold text-fuchsia-700">${r.slot} น. (1 งาน)</span></p>
+              </div>
+              <button type="button" data-paint-id="${r.id}" class="btn-del-paint px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-xs">ลบ</button>
+            </div>
+          `).join("");
+        }
+      }
+
+      function addPaintEntries(empId, name, dept) {
+        const curDate = state.currentDraft.date;
+        const slots = [];
+        if (document.getElementById("chk-paint-day").checked) slots.push("08:00-17:00");
+        if (document.getElementById("chk-paint-ot").checked) slots.push("17:15-20:15");
+        if (!slots.length) {
+          showToast("กรุณาติ๊กเลือกช่วงเวลาห้องสีอย่างน้อย 1 ช่วง", "warning");
+          return;
+        }
+        let added = 0;
+        slots.forEach(slot => {
+          const exists = state.paintRoomRecords.some(r => r.date === curDate && String(r.empId) === String(empId) && r.slot === slot);
+          if (!exists) {
+            state.paintRoomRecords.unshift({
+              id: `PR-${curDate}-${empId}-${slot}-${Date.now()}`,
+              date: curDate, empId: String(empId), name, dept: dept || state.currentDraft.dept, slot, jobs: 1
+            });
+            added++;
+          }
+        });
+        if (!added) {
+          showToast("พนักงานคนนี้ถูกบันทึกช่วงเวลานี้ไปแล้ว", "warning");
+          return;
+        }
+        saveState();
+        showToast(`บันทึกค่าห้องสี ${name} เพิ่ม ${added} งานเรียบร้อย`, "success");
+        renderPaintRoomModal();
+        renderCreateView();
+      }
+
+      document.getElementById("btn-open-paint-room").addEventListener("click", () => {
+        renderPaintRoomModal();
+        const m = document.getElementById("modal-paint-room");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById("btn-close-paint-modal").addEventListener("click", () => {
+        document.getElementById("modal-paint-room").classList.add("hidden");
+        document.getElementById("modal-paint-room").classList.remove("flex");
+      });
+      document.getElementById("btn-paint-add-selected").addEventListener("click", () => {
+        const empId = document.getElementById("paint-emp-select").value;
+        const emp = state.employees.find(e => String(e.id) === String(empId));
+        if (!emp) return;
+        addPaintEntries(emp.id, emp.name, emp.dept);
+      });
+      document.getElementById("paint-manual-id").addEventListener("input", (e) => {
+        const emp = state.employees.find(x => String(x.id) === String(e.target.value.trim()));
+        if (emp) document.getElementById("paint-manual-name").value = emp.name;
+      });
+      document.getElementById("btn-paint-add-manual").addEventListener("click", () => {
+        const empId = document.getElementById("paint-manual-id").value.trim();
+        const name = document.getElementById("paint-manual-name").value.trim();
+        if (!empId || !name) {
+          showToast("กรุณากรอกรหัสและชื่อพนักงาน", "warning");
+          return;
+        }
+        const emp = state.employees.find(x => String(x.id) === String(empId));
+        addPaintEntries(empId, name, emp ? emp.dept : state.currentDraft.dept);
+        document.getElementById("paint-manual-id").value = "";
+        document.getElementById("paint-manual-name").value = "";
+      });
+      document.getElementById("paint-today-list").addEventListener("click", (e) => {
+        const del = e.target.closest(".btn-del-paint");
+        if (!del) return;
+        state.paintRoomRecords = state.paintRoomRecords.filter(r => r.id !== del.dataset.paintId);
+        saveState();
+        renderPaintRoomModal();
+        renderCreateView();
       });
 
       document.getElementById("summary-sheets-body").addEventListener("click", (e) => {
@@ -3737,7 +4012,7 @@
       }
       renderAll();
     });
-    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay"].forEach(mid => {
+    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room"].forEach(mid => {
       const el = document.getElementById(mid);
       if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
     });
