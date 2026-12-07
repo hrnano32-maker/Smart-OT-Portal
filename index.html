@@ -247,7 +247,6 @@
             <button id="btn-open-paint-room" type="button" class="px-3 py-1 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 text-xs font-bold flex items-center gap-1.5 transition">
               <i data-lucide="paintbrush" class="w-3.5 h-3.5"></i>
               <span>ค่าห้องสี</span>
-              <span id="badge-paint-today" class="px-1.5 py-0.2 rounded-full bg-fuchsia-600 text-white text-[10px] font-bold hidden">0</span>
             </button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -470,12 +469,15 @@
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase border-b border-slate-200">
-                <th class="py-3 px-4">รหัสพนักงาน</th>
-                <th class="py-3 px-4">ชื่อ-สกุล</th>
-                <th class="py-3 px-4">แผนก</th>
-                <th class="py-3 px-4 text-center">ช่วง 08:00–17:00 (งาน)</th>
-                <th class="py-3 px-4 text-center">ช่วง 17:15–20:15 (งาน)</th>
-                <th class="py-3 px-4 text-center">รวมทั้งหมด (งาน)</th>
+                <th class="py-3 px-3">วันที่</th>
+                <th class="py-3 px-3">รหัส</th>
+                <th class="py-3 px-3">ชื่อ-สกุล / แผนก</th>
+                <th class="py-3 px-3 text-center">08:00–17:00</th>
+                <th class="py-3 px-3 text-center">17:15–20:15</th>
+                <th class="py-3 px-3 text-center">รวม</th>
+                <th class="py-3 px-3 text-center">ลายเซ็นต์</th>
+                <th class="py-3 px-3">สถานะ</th>
+                <th class="py-3 px-3 text-right">จัดการ (HR)</th>
               </tr>
             </thead>
             <tbody id="summary-paint-body" class="divide-y divide-slate-100"></tbody>
@@ -1431,6 +1433,7 @@
       paintRoomRecords: [], // [{ id, date, empId, name, dept, slot: "08:00-17:00" | "17:15-20:15", jobs: 1, submitted: true }]
       paintModalDate: new Date().toISOString().slice(0, 10),
       paintDraftRows: [], // working list in paint modal for paintModalDate
+      paintApprovedMap: {}, // { "date|empId": true }
       employees: [...INITIAL_EMPLOYEES],
       sheets: [],
       currentDraft: null,
@@ -1448,6 +1451,7 @@
           lang: state.lang,
           checkerMap: state.checkerMap,
           paintRoomRecords: state.paintRoomRecords,
+          paintApprovedMap: state.paintApprovedMap,
           employees: state.employees,
           sheets: state.sheets
         }));
@@ -1467,6 +1471,7 @@
           if (parsed.lang === "my" || parsed.lang === "th") state.lang = parsed.lang;
           if (parsed.checkerMap && typeof parsed.checkerMap === "object") state.checkerMap = parsed.checkerMap;
           if (Array.isArray(parsed.paintRoomRecords)) state.paintRoomRecords = parsed.paintRoomRecords;
+          if (parsed.paintApprovedMap && typeof parsed.paintApprovedMap === "object") state.paintApprovedMap = parsed.paintApprovedMap;
           if (Array.isArray(parsed.employees) && parsed.employees.length) state.employees = dedupeEmployees(parsed.employees);
           if (Array.isArray(parsed.sheets) && parsed.sheets.length) state.sheets = parsed.sheets;
         }
@@ -1781,16 +1786,7 @@
       const sessSel = document.getElementById("input-ot-session");
       sessSel.value = d.otSession || inferSheetSession(d);
       sessSel.disabled = locked;
-      const paintTodayCount = (state.paintRoomRecords || []).filter(r => r.date === d.date).length;
-      const paintBadge = document.getElementById("badge-paint-today");
-      if (paintBadge) {
-        if (paintTodayCount > 0) {
-          paintBadge.textContent = `${paintTodayCount} งาน`;
-          paintBadge.classList.remove("hidden");
-        } else {
-          paintBadge.classList.add("hidden");
-        }
-      }
+
       cycleSel.value = d.cycleMode;
       cycleSel.disabled = locked;
       reqInput.value = d.requester || "";
@@ -2211,6 +2207,7 @@
               <td class="py-3 px-4 text-center font-bold text-emerald-700">${Math.round(hrs * 100) / 100} ชม.</td>
               <td class="py-3 px-4">${statusPill}</td>
               <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                ${state.role === "hr" && s.status !== "approved" ? `<button type="button" data-sheet-id="${s.sheetId}" class="btn-approve-sheet px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">อนุมัติ</button>` : ""}
                 <button type="button" data-sheet-id="${s.sheetId}" class="btn-open-sheet px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">เปิดดู${state.role === "hr" ? " / แก้ไข" : ""}</button>
                 <button type="button" data-sheet-id="${s.sheetId}" class="btn-print-sheet px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">พิมพ์ฟอร์ม</button>
                 ${state.role === "hr" ? `<button type="button" data-sheet-id="${s.sheetId}" class="btn-delete-sheet px-2 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold hover:bg-rose-100" title="ลบใบโอที (เฉพาะ HR)">ลบ</button>` : ""}
@@ -2248,8 +2245,8 @@
         `;
       }
 
-      // Subtab D: Paint Room Summary (08:00-17:00 = 1 งาน, 17:15-20:15 = 1 งาน)
-      const paintAgg = new Map();
+      // Subtab D: Paint Room Summary with HR Approve / Edit / Delete
+      const paintGroupMap = new Map();
       (state.paintRoomRecords || []).forEach(pr => {
         const p = getPayrollPeriod(pr.date, cycleModeForView);
         if (selPeriod !== "ALL" && p.key !== selPeriod) return;
@@ -2257,35 +2254,61 @@
         const pt = getEmpPayType(pr.empId);
         if (selPayType !== "ALL" && pt !== selPayType) return;
         if (selEmp !== "ALL" && String(pr.empId) !== String(selEmp)) return;
-        if (!paintAgg.has(pr.empId)) {
-          paintAgg.set(pr.empId, { empId: pr.empId, name: pr.name, dept: pr.dept, dayJobs: 0, otJobs: 0 });
+        const gKey = `${pr.date}|${pr.empId}`;
+        if (!paintGroupMap.has(gKey)) {
+          paintGroupMap.set(gKey, {
+            key: gKey, date: pr.date, empId: pr.empId, name: pr.name, dept: pr.dept,
+            dayJobs: 0, otJobs: 0, status: pr.status || (state.paintApprovedMap && state.paintApprovedMap[gKey] ? "approved" : "submitted")
+          });
         }
-        const rec = paintAgg.get(pr.empId);
+        const rec = paintGroupMap.get(gKey);
         if (pr.slot === "08:00-17:00") rec.dayJobs += 1;
         else rec.otJobs += 1;
+        if (pr.status === "approved" || (state.paintApprovedMap && state.paintApprovedMap[gKey])) rec.status = "approved";
       });
       const paintBody = document.getElementById("summary-paint-body");
-      const paintList = Array.from(paintAgg.values()).sort((a, b) => (b.dayJobs + b.otJobs) - (a.dayJobs + a.otJobs));
+      const paintList = Array.from(paintGroupMap.values()).sort((a, b) => b.date.localeCompare(a.date) || a.empId.localeCompare(b.empId));
       if (!paintList.length) {
-        paintBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลค่าห้องสีในงวดที่เลือก</td></tr>`;
+        paintBody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลค่าห้องสีในงวดที่เลือก</td></tr>`;
       } else {
         const totDay = paintList.reduce((s, x) => s + x.dayJobs, 0);
         const totOt = paintList.reduce((s, x) => s + x.otJobs, 0);
-        paintBody.innerHTML = paintList.map(x => `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-4 font-mono text-xs font-bold text-slate-700">${x.empId}</td>
-            <td class="py-2.5 px-4 font-semibold text-slate-900">${x.name}</td>
-            <td class="py-2.5 px-4 text-xs text-slate-600">${x.dept}</td>
-            <td class="py-2.5 px-4 text-center font-bold text-slate-700">${x.dayJobs}</td>
-            <td class="py-2.5 px-4 text-center font-bold text-indigo-700">${x.otJobs}</td>
-            <td class="py-2.5 px-4 text-center font-extrabold text-fuchsia-700">${x.dayJobs + x.otJobs} งาน</td>
-          </tr>
-        `).join("") + `
+        paintBody.innerHTML = paintList.map(x => {
+          const pSig = state.mobileSignatures[`PAINT|${x.date}|${x.empId}`];
+          const sigHtml = pSig && pSig.dataUrl
+            ? `<img src="${pSig.dataUrl}" alt="sig" class="h-8 mx-auto object-contain" />`
+            : `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">ยังไม่เซ็นต์</span>`;
+          const statusHtml = x.status === "approved"
+            ? `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">อนุมัติแล้ว</span>`
+            : `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">รอ HR อนุมัติ</span>`;
+          const hrBtns = state.role === "hr"
+            ? `${x.status !== "approved" ? `<button type="button" data-pdate="${x.date}" data-pemp="${x.empId}" class="btn-hr-approve-paint px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">อนุมัติ</button>` : ""}
+               <button type="button" data-pdate="${x.date}" class="btn-hr-edit-paint px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold">แก้ไข</button>
+               <button type="button" data-pdate="${x.date}" data-pemp="${x.empId}" data-pname="${x.name.replace(/"/g, "&quot;")}" class="btn-hr-del-paint px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold">ลบ</button>`
+            : `<span class="text-[11px] text-slate-400">เฉพาะ HR</span>`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${formatThaiDate(x.date)}</td>
+              <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-700">${x.empId}</td>
+              <td class="py-2.5 px-3">
+                <p class="font-semibold text-slate-900 leading-tight">${x.name}</p>
+                <p class="text-[11px] text-slate-500">${x.dept}</p>
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold text-slate-700">${x.dayJobs || "-"}</td>
+              <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${x.otJobs || "-"}</td>
+              <td class="py-2.5 px-3 text-center font-extrabold text-fuchsia-700 whitespace-nowrap">${x.dayJobs + x.otJobs} งาน</td>
+              <td class="py-2.5 px-3 text-center">${sigHtml}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${statusHtml}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">${hrBtns}</td>
+            </tr>
+          `;
+        }).join("") + `
           <tr class="bg-fuchsia-50/70 font-bold text-slate-900 border-t-2 border-fuchsia-200">
-            <td class="py-2.5 px-4" colspan="3">รวมทั้งหมด (${paintList.length} คน)</td>
-            <td class="py-2.5 px-4 text-center">${totDay}</td>
-            <td class="py-2.5 px-4 text-center">${totOt}</td>
-            <td class="py-2.5 px-4 text-center text-fuchsia-800">${totDay + totOt} งาน</td>
+            <td class="py-2.5 px-3" colspan="3">รวมทั้งหมด (${paintList.length} รายการ)</td>
+            <td class="py-2.5 px-3 text-center">${totDay}</td>
+            <td class="py-2.5 px-3 text-center">${totOt}</td>
+            <td class="py-2.5 px-3 text-center text-fuchsia-800">${totDay + totOt} งาน</td>
+            <td class="py-2.5 px-3" colspan="3"></td>
           </tr>
         `;
       }
@@ -3783,7 +3806,71 @@
         }
       });
 
-            document.getElementById("summary-sheets-body").addEventListener("click", (e) => {
+            document.getElementById("summary-paint-body").addEventListener("click", (e) => {
+        if (state.role !== "hr") return;
+        const appBtn = e.target.closest(".btn-hr-approve-paint");
+        if (appBtn) {
+          const pDate = appBtn.dataset.pdate;
+          const pEmp = appBtn.dataset.pemp;
+          state.paintApprovedMap[`${pDate}|${pEmp}`] = true;
+          state.paintRoomRecords.forEach(r => {
+            if (r.date === pDate && String(r.empId) === String(pEmp)) r.status = "approved";
+          });
+          saveState();
+          showToast(`อนุมัติค่าห้องสีรหัส ${pEmp} (${formatThaiDate(pDate)}) เรียบร้อย`, "success");
+          renderSummaryView();
+          return;
+        }
+        const editBtn = e.target.closest(".btn-hr-edit-paint");
+        if (editBtn) {
+          loadPaintDraftForDate(editBtn.dataset.pdate);
+          renderPaintRoomModal();
+          const m = document.getElementById("modal-paint-room");
+          m.classList.remove("hidden");
+          m.classList.add("flex");
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        const delBtn = e.target.closest(".btn-hr-del-paint");
+        if (delBtn) {
+          const pDate = delBtn.dataset.pdate;
+          const pEmp = delBtn.dataset.pemp;
+          const pName = delBtn.dataset.pname || pEmp;
+          openConfirmDialog(
+            "ยืนยันลบรายการค่าห้องสี (เฉพาะ HR)",
+            `ต้องการลบค่าห้องสีของ ${pEmp} — ${pName} วันที่ ${formatThaiDate(pDate)} ใช่หรือไม่?`,
+            "ลบรายการ",
+            "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold",
+            async () => {
+              state.paintRoomRecords = state.paintRoomRecords.filter(r => !(r.date === pDate && String(r.empId) === String(pEmp)));
+              delete state.paintApprovedMap[`${pDate}|${pEmp}`];
+              saveState();
+              const remainingForDate = state.paintRoomRecords.filter(r => r.date === pDate);
+              await cloudPost({ action: "save_paint_room", date: pDate, records: remainingForDate }, true);
+              showToast(`ลบค่าห้องสีของ ${pName} เรียบร้อย`, "success");
+              renderSummaryView();
+            }
+          );
+        }
+      });
+
+      document.getElementById("summary-sheets-body").addEventListener("click", async (e) => {
+        const approveBtn = e.target.closest(".btn-approve-sheet");
+        if (approveBtn && state.role === "hr") {
+          const sid = approveBtn.dataset.sheetId;
+          const found = state.sheets.find(s => s.sheetId === sid);
+          if (!found) return;
+          const updated = JSON.parse(JSON.stringify(found));
+          updated.status = "approved";
+          const periodLabel = getPayrollPeriod(updated.date, updated.cycleMode || "biweekly").label;
+          const res = await cloudPost({ action: "hr_approve_sheet", pin: state.hrPinEntered, sheet: updated, periodLabel });
+          if (!res.ok) return;
+          found.status = "approved";
+          saveState();
+          showToast(`อนุมัติใบโอที ${found.dept} (${formatThaiDate(found.date)}) เรียบร้อย`, "success");
+          renderAll();
+          return;
+        }
         const openBtn = e.target.closest(".btn-open-sheet");
         if (openBtn) {
           const found = state.sheets.find(s => s.sheetId === openBtn.dataset.sheetId);
