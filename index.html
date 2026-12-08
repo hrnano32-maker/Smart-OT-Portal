@@ -314,7 +314,11 @@
             <p>2. หลังส่งแล้วหัวหน้าแผนกจะไม่สามารถแก้ไขได้ หากต้องการแก้ไขต้องแจ้งฝ่ายบุคคล (HR) ปลดล็อกเท่านั้น</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-submit-hr" type="button" class="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60">
+            <button id="btn-hr-save-edits-bottom" type="button" class="hidden px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>บันทึกการแก้ไข & ล็อกกลับ (HR)</span>
+        </button>
+        <button id="btn-submit-hr" type="button" class="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60">
               <i data-lucide="send" class="w-4 h-4"></i>
               <span>ส่งใบโอทีให้ HR (ล็อกการแก้ไข)</span>
             </button>
@@ -1125,7 +1129,7 @@
       "สโตร์ Subpart": { start: "17:15", end: "20:15" },
       "ASSY MAS. 4W": { start: "17:15", end: "22:15" },
       "Production /CL": { start: "17:15", end: "20:15" },
-      "จัดส่ง": { start: "07:00", end: "08:00" }
+      "จัดส่ง": { start: "17:15", end: "20:15" }
     };
 
     const INITIAL_EMPLOYEES = [
@@ -1260,6 +1264,15 @@
       return "โอทีเย็น";
     }
 
+    function addHoursToTime(start, hours) {
+      if (!start || !start.includes(":")) return "20:15";
+      const [sh, sm] = start.split(":").map(Number);
+      const totalMin = (sh * 60 + sm + Math.round((Number(hours) || 0) * 60)) % (24 * 60);
+      const eh = Math.floor((totalMin + 1440) % 1440 / 60);
+      const em = (totalMin + 1440) % 60;
+      return String(eh).padStart(2, "0") + ":" + String(em).padStart(2, "0");
+    }
+
     function calcHours(start, end) {
       if (!start || !end) return 0;
       const [sh, sm] = start.split(":").map(Number);
@@ -1321,6 +1334,24 @@
       if (!dateStr) return "-";
       const [y, m, d] = dateStr.split("-").map(Number);
       return `${d} ${THAI_MONTHS[m - 1]} ${y + 543}`;
+    }
+
+    function isEmployeeRowSigned(empId, dateStr, rowSigDataUrl) {
+      const mobileRec = (state.mobileSignatures && state.mobileSignatures[`${dateStr}|${empId}`]) || null;
+      const imgData = rowSigDataUrl || (mobileRec && mobileRec.dataUrl);
+      return Boolean(imgData && String(imgData).startsWith("data:image/"));
+    }
+
+    function isRowLockedForUser(sheetObj, row) {
+      if (!sheetObj || !row) return true;
+      const signed = isEmployeeRowSigned(row.id, sheetObj.date, row.sigDataUrl);
+      if (state.role === "hr") {
+        if (sheetObj.status === "draft") return false;
+        return state.hrUnlockedSheetId !== sheetObj.sheetId;
+      }
+      // Supervisor: locked ONLY if this employee has already signed!
+      if (signed) return true;
+      return false;
     }
 
     function renderRealSignatureOnly(empId, dateStr, rowSigDataUrl) {
@@ -1579,7 +1610,7 @@
         dept,
         cycleMode,
         otRate: "1.5x",
-        otSession: dept === "จัดส่ง" ? "โอทีเช้า" : "โอทีเย็น",
+        otSession: "โอทีเย็น",
         requester: "",
         checker: "",
         approver: "",
@@ -1821,6 +1852,8 @@
         statusBadge.className = "text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold";
         banner.classList.add("hidden");
         btnSubmit.classList.remove("hidden");
+        const btnHrBotDraft = document.getElementById("btn-hr-save-edits-bottom");
+        if (btnHrBotDraft) btnHrBotDraft.classList.add("hidden");
         btnSubmit.disabled = false;
         btnSubmit.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>ส่งใบโอทีให้ HR (ล็อกการแก้ไข)</span>`;
       } else {
@@ -1833,37 +1866,77 @@
           statusBadge.className = "text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-semibold";
         }
 
+        const unsignedEditableCount = d.rows.filter(r => !isEmployeeRowSigned(r.id, d.date, r.sigDataUrl)).length;
+        const signedCount = d.rows.length - unsignedEditableCount;
+        const supCanEditAny = state.role !== "hr" && unsignedEditableCount > 0;
+
         if (locked) {
-          banner.className = "rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-4 flex flex-wrap items-center justify-between gap-3";
-          bIcon.className = "w-10 h-10 rounded-full bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0";
-          bIcon.innerHTML = `<i data-lucide="lock" class="w-5 h-5"></i>`;
-          bTitle.textContent = d.status === "approved"
-            ? "ใบโอทีนี้ผ่านการอนุมัติจาก HR และถูกล็อกถาวรแล้ว"
-            : "ส่งใบโอทีให้ HR เรียบร้อยแล้ว — ล็อกการแก้ไขอัตโนมัติ";
-          bDesc.textContent = `ส่งเมื่อ ${d.submittedAt ? new Date(d.submittedAt).toLocaleString("th-TH") : "-"} | เฉพาะเจ้าหน้าที่ HR เท่านั้นที่สามารถปลดล็อกเพื่อแก้ไขได้`;
           if (state.role === "hr") {
+            banner.className = "rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-4 flex flex-wrap items-center justify-between gap-3";
+            bIcon.className = "w-10 h-10 rounded-full bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0";
+            bIcon.innerHTML = `<i data-lucide="lock" class="w-5 h-5"></i>`;
+            bTitle.textContent = d.status === "approved"
+              ? "ใบโอทีนี้ผ่านการอนุมัติจาก HR แล้ว"
+              : "ส่งใบโอทีให้ HR เรียบร้อยแล้ว";
+            bDesc.textContent = `ส่งเมื่อ ${d.submittedAt ? new Date(d.submittedAt).toLocaleString("th-TH") : "-"} | HR สามารถปลดล็อกเพื่อแก้ไขชั่วโมงได้ทุกคน (รวมคนที่เซ็นต์แล้ว)`;
             bActions.innerHTML = `
               <button id="btn-hr-unlock" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
-                <i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>ปลดล็อกแก้ไข (HR)</span>
+                <i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>ปลดล็อกแก้ไขทั้งหมด (HR)</span>
               </button>
               ${d.status !== "approved" ? `<button id="btn-hr-approve-direct" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>อนุมัติใบโอที</span></button>` : ""}
             `;
+            btnSubmit.classList.add("hidden");
+            const btnHrBot1 = document.getElementById("btn-hr-save-edits-bottom");
+            if (btnHrBot1) btnHrBot1.classList.add("hidden");
+          } else if (supCanEditAny) {
+            banner.className = "rounded-xl border border-sky-300 bg-sky-50 text-sky-900 p-4 flex flex-wrap items-center justify-between gap-3";
+            bIcon.className = "w-10 h-10 rounded-full bg-sky-200 text-sky-800 flex items-center justify-center shrink-0";
+            bIcon.innerHTML = `<i data-lucide="edit-3" class="w-5 h-5"></i>`;
+            bTitle.textContent = `หัวหน้าแก้ไขเวลา/ชั่วโมงได้เฉพาะคนที่ยังไม่เซ็นต์ (${unsignedEditableCount} คน)`;
+            bDesc.textContent = signedCount > 0
+              ? `คนที่เซ็นต์แล้ว (${signedCount} คน) จะถูกล็อกอัตโนมัติ — หากต้องการแก้คนที่เซ็นต์แล้วกรุณาแจ้ง HR`
+              : `ยังไม่มีพนักงานเซ็นต์ในใบนี้ สามารถแก้ไขเวลา/ชั่วโมงแล้วกดบันทึกการแก้ไขได้เลย`;
+            bActions.innerHTML = `
+              <button id="btn-sup-save-edits" type="button" class="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i><span>บันทึกการแก้ไข (หัวหน้าแผนก)</span>
+              </button>
+            `;
+            btnSubmit.classList.add("hidden");
+            const btnHrBot1 = document.getElementById("btn-hr-save-edits-bottom");
+            if (btnHrBot1) {
+              btnHrBot1.classList.remove("hidden");
+              btnHrBot1.className = "px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2";
+              btnHrBot1.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>บันทึกการแก้ไข (หัวหน้าแผนก)</span>`;
+            }
           } else {
-            bActions.innerHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-lg bg-white/80 border border-amber-300 text-amber-800">โหมดอ่านอย่างเดียว (Supervisor)</span>`;
+            banner.className = "rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-4 flex flex-wrap items-center justify-between gap-3";
+            bIcon.className = "w-10 h-10 rounded-full bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0";
+            bIcon.innerHTML = `<i data-lucide="lock" class="w-5 h-5"></i>`;
+            bTitle.textContent = "พนักงานเซ็นต์ครบแล้ว — ล็อกการแก้ไขทั้งหมด";
+            bDesc.textContent = "เนื่องจากพนักงานลงลายเซ็นต์เรียบร้อยแล้ว หัวหน้าแผนกไม่สามารถแก้ไขเวลาได้ กรุณาแจ้งเจ้าหน้าที่ HR เพื่อดำเนินการแก้ไข";
+            bActions.innerHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-lg bg-white/80 border border-amber-300 text-amber-800">ล็อกแล้ว (แจ้ง HR แก้ไข)</span>`;
+            btnSubmit.classList.add("hidden");
+            const btnHrBot1 = document.getElementById("btn-hr-save-edits-bottom");
+            if (btnHrBot1) btnHrBot1.classList.add("hidden");
           }
-          btnSubmit.classList.add("hidden");
         } else {
           banner.className = "rounded-xl border border-indigo-300 bg-indigo-50 text-indigo-900 p-4 flex flex-wrap items-center justify-between gap-3";
           bIcon.className = "w-10 h-10 rounded-full bg-indigo-200 text-indigo-800 flex items-center justify-center shrink-0";
           bIcon.innerHTML = `<i data-lucide="unlock" class="w-5 h-5"></i>`;
-          bTitle.textContent = "HR กำลังปลดล็อกเพื่อแก้ไขใบโอที";
-          bDesc.textContent = "สามารถปรับเวลา เพิ่ม/ลบพนักงาน หรือเปลี่ยนสถานะ ทำ/ไม่ทำ แล้วกดบันทึกการแก้ไขได้เลย";
+          bTitle.textContent = "HR กำลังปลดล็อกเพื่อแก้ไขใบโอที (แก้ได้ทุกคนรวมคนที่เซ็นต์แล้ว)";
+          bDesc.textContent = "สามารถพิมพ์แก้จำนวนชั่วโมง (ชม.) หรือเวลาเริ่ม–เลิก รายบุคคล เปลี่ยนสถานะ ทำ/ไม่ทำ แล้วกดบันทึกการแก้ไขได้เลย";
           bActions.innerHTML = `
             <button id="btn-hr-save-edits" type="button" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
               <i data-lucide="save" class="w-3.5 h-3.5"></i><span>บันทึกการแก้ไข & ล็อกกลับ (HR)</span>
             </button>
           `;
           btnSubmit.classList.add("hidden");
+          const btnHrBot2 = document.getElementById("btn-hr-save-edits-bottom");
+          if (btnHrBot2) {
+            btnHrBot2.classList.remove("hidden");
+            btnHrBot2.className = "px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2";
+            btnHrBot2.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>บันทึกการแก้ไข & ล็อกกลับ (HR)</span>`;
+          }
         }
       }
 
@@ -1885,6 +1958,12 @@
           ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">ช่วยจาก ${r.homeDept}</span>`
           : "";
 
+        const rowSigned = isEmployeeRowSigned(r.id, d.date, r.sigDataUrl);
+        const rowLocked = isRowLockedForUser(d, r);
+        const signedLockBadge = (rowSigned && rowLocked && state.role !== "hr")
+          ? `<span class="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200" title="พนักงานเซ็นต์แล้ว หากต้องการแก้กรุณาแจ้ง HR">🔒 เซ็นต์แล้ว (แจ้ง HR แก้)</span>`
+          : "";
+
         let sigCell = `<span class="text-xs text-slate-300">—</span>`;
         if (r.doOT) {
           sigCell = renderRealSignatureOnly(r.id, d.date, r.sigDataUrl);
@@ -1895,28 +1974,33 @@
             <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-500">${idx + 1}</td>
             <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-700">${r.id}</td>
             <td class="py-2.5 px-3 font-medium text-slate-900">
-              <div class="flex flex-wrap items-center">
+              <div class="flex flex-wrap items-center gap-y-0.5">
                 <span>${r.name}</span>
                 ${crossBadge}
+                ${signedLockBadge}
               </div>
             </td>
             <td class="py-2.5 px-3">
               <div class="flex items-center gap-1">
-                <input type="time" data-row="${idx}" data-field="start" value="${r.start}" ${locked ? "disabled" : ""} class="row-input w-20 rounded-lg border border-slate-300 px-1.5 py-1 text-xs bg-white disabled:bg-slate-100" />
+                <input type="time" data-row="${idx}" data-field="start" value="${r.start}" ${rowLocked ? "disabled" : ""} class="row-input w-20 rounded-lg border border-slate-300 px-1.5 py-1 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-500" />
                 <span class="text-slate-400 text-xs">-</span>
-                <input type="time" data-row="${idx}" data-field="end" value="${r.end}" ${locked ? "disabled" : ""} class="row-input w-20 rounded-lg border border-slate-300 px-1.5 py-1 text-xs bg-white disabled:bg-slate-100" />
+                <input type="time" data-row="${idx}" data-field="end" value="${r.end}" ${rowLocked ? "disabled" : ""} class="row-input w-20 rounded-lg border border-slate-300 px-1.5 py-1 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-500" />
               </div>
             </td>
-            <td class="py-2.5 px-3 text-center font-bold text-xs ${r.doOT ? "text-emerald-700" : "text-slate-400"}">${r.doOT ? r.hours : "-"}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-xs ${r.doOT ? "text-emerald-700" : "text-slate-400"}">${
+              r.doOT && !rowLocked
+                ? `<input type="number" step="0.5" min="0" max="24" data-row="${idx}" data-field="hours" value="${r.hours}" class="row-input w-16 text-center rounded-lg border border-emerald-300 bg-emerald-50/70 px-1.5 py-1 text-xs font-bold text-emerald-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" title="พิมพ์แก้จำนวนชั่วโมงได้เลย (เวลาเลิกจะปรับให้อัตโนมัติ)" />`
+                : (r.doOT ? r.hours : "-")
+            }</td>
             <td class="py-2.5 px-3">
-              <input type="text" data-row="${idx}" data-field="job" value="${(r.job || "").replace(/"/g, "&quot;")}" ${locked ? "disabled" : ""} placeholder="ระบุรายละเอียดงาน..." class="row-input w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white disabled:bg-slate-100" />
+              <input type="text" data-row="${idx}" data-field="job" value="${(r.job || "").replace(/"/g, "&quot;")}" ${rowLocked ? "disabled" : ""} placeholder="ระบุรายละเอียดงาน..." class="row-input w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-500" />
             </td>
             <td class="py-2.5 px-3 text-center">
               <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100">
-                <button type="button" data-row="${idx}" data-val="true" ${locked ? "disabled" : ""} class="btn-toggle-ot px-2.5 py-1 rounded-md text-xs font-bold transition ${r.doOT ? "bg-emerald-600 text-white shadow-xs" : "text-slate-500 hover:text-slate-800"} disabled:opacity-70">ทำ OT</button>
-                <button type="button" data-row="${idx}" data-val="false" ${locked ? "disabled" : ""} class="btn-toggle-ot px-2.5 py-1 rounded-md text-xs font-bold transition ${!r.doOT ? "bg-slate-700 text-white shadow-xs" : "text-slate-500 hover:text-slate-800"} disabled:opacity-70">ไม่ทำ</button>
+                <button type="button" data-row="${idx}" data-val="true" ${rowLocked ? "disabled" : ""} class="btn-toggle-ot px-2.5 py-1 rounded-md text-xs font-bold transition ${r.doOT ? "bg-emerald-600 text-white shadow-xs" : "text-slate-500 hover:text-slate-800"} disabled:opacity-60">ทำ OT</button>
+                <button type="button" data-row="${idx}" data-val="false" ${rowLocked ? "disabled" : ""} class="btn-toggle-ot px-2.5 py-1 rounded-md text-xs font-bold transition ${!r.doOT ? "bg-slate-700 text-white shadow-xs" : "text-slate-500 hover:text-slate-800"} disabled:opacity-60">ไม่ทำ</button>
               </div>
-              ${r.isCrossDept && !locked ? `<button type="button" data-row="${idx}" class="btn-remove-cross ml-1 text-rose-500 hover:text-rose-700 align-middle" title="นำออก"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i></button>` : ""}
+              ${r.isCrossDept && !rowLocked ? `<button type="button" data-row="${idx}" class="btn-remove-cross ml-1 text-rose-500 hover:text-rose-700 align-middle" title="นำออก"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i></button>` : ""}
             </td>
             <td class="py-2.5 px-3 text-center">${sigCell}</td>
           </tr>
@@ -1936,6 +2020,11 @@
           const crossBadge = r.isCrossDept
             ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">ช่วยจาก ${r.homeDept}</span>`
             : "";
+          const rowSigned = isEmployeeRowSigned(r.id, d.date, r.sigDataUrl);
+          const rowLocked = isRowLockedForUser(d, r);
+          const signedLockBadge = (rowSigned && rowLocked && state.role !== "hr")
+            ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">🔒 เซ็นต์แล้ว (แจ้ง HR แก้)</span>`
+            : "";
           const sigHtml = r.doOT ? renderRealSignatureOnly(r.id, d.date, r.sigDataUrl) : "";
           return `
             <div class="rounded-2xl p-3.5 space-y-2.5 transition ${cardStyle}">
@@ -1945,28 +2034,33 @@
                     <span class="text-[11px] font-bold text-slate-400">#${idx + 1}</span>
                     <span class="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${r.id}</span>
                     ${crossBadge}
+                    ${signedLockBadge}
                   </div>
                   <p class="text-sm font-bold text-slate-900 mt-1 leading-snug">${r.name}</p>
                 </div>
                 <div class="inline-flex rounded-xl border border-slate-200 p-0.5 bg-slate-100 shrink-0">
-                  <button type="button" data-row="${idx}" data-val="true" ${locked ? "disabled" : ""} class="btn-toggle-ot px-3 py-2 rounded-lg text-xs font-bold transition ${r.doOT ? "bg-emerald-600 text-white shadow-xs" : "text-slate-500"} disabled:opacity-70">ทำ OT</button>
-                  <button type="button" data-row="${idx}" data-val="false" ${locked ? "disabled" : ""} class="btn-toggle-ot px-3 py-2 rounded-lg text-xs font-bold transition ${!r.doOT ? "bg-slate-700 text-white shadow-xs" : "text-slate-500"} disabled:opacity-70">ไม่ทำ</button>
+                  <button type="button" data-row="${idx}" data-val="true" ${rowLocked ? "disabled" : ""} class="btn-toggle-ot px-3 py-2 rounded-lg text-xs font-bold transition ${r.doOT ? "bg-emerald-600 text-white shadow-xs" : "text-slate-500"} disabled:opacity-60">ทำ OT</button>
+                  <button type="button" data-row="${idx}" data-val="false" ${rowLocked ? "disabled" : ""} class="btn-toggle-ot px-3 py-2 rounded-lg text-xs font-bold transition ${!r.doOT ? "bg-slate-700 text-white shadow-xs" : "text-slate-500"} disabled:opacity-60">ไม่ทำ</button>
                 </div>
               </div>
               ${r.doOT ? `
-                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                <div class="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
                   <div>
                     <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">เริ่มงาน</label>
-                    <input type="time" data-row="${idx}" data-field="start" value="${r.start}" ${locked ? "disabled" : ""} class="row-input w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white disabled:bg-slate-100" />
+                    <input type="time" data-row="${idx}" data-field="start" value="${r.start}" ${rowLocked ? "disabled" : ""} class="row-input w-full rounded-xl border border-slate-300 px-2 py-1.5 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-500" />
                   </div>
                   <div>
-                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">เลิกงาน (${r.hours} ชม.)</label>
-                    <input type="time" data-row="${idx}" data-field="end" value="${r.end}" ${locked ? "disabled" : ""} class="row-input w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white disabled:bg-slate-100" />
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">เลิกงาน</label>
+                    <input type="time" data-row="${idx}" data-field="end" value="${r.end}" ${rowLocked ? "disabled" : ""} class="row-input w-full rounded-xl border border-slate-300 px-2 py-1.5 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-emerald-700 mb-0.5">ชั่วโมง (ชม.)</label>
+                    <input type="number" step="0.5" min="0" max="24" data-row="${idx}" data-field="hours" value="${r.hours}" ${rowLocked ? "disabled" : ""} class="row-input w-full text-center rounded-xl border border-emerald-300 px-2 py-1.5 text-xs font-bold text-emerald-800 bg-emerald-50/70 disabled:bg-slate-100 disabled:text-slate-500" />
                   </div>
                 </div>
                 <div class="flex items-center gap-2">
-                  <input type="text" data-row="${idx}" data-field="job" value="${(r.job || "").replace(/"/g, "&quot;")}" ${locked ? "disabled" : ""} placeholder="ระบุรายละเอียดงาน..." class="row-input flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white disabled:bg-slate-100" />
-                  ${r.isCrossDept && !locked ? `<button type="button" data-row="${idx}" class="btn-remove-cross p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200" title="นำออก"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ""}
+                  <input type="text" data-row="${idx}" data-field="job" value="${(r.job || "").replace(/"/g, "&quot;")}" ${rowLocked ? "disabled" : ""} placeholder="ระบุรายละเอียดงาน..." class="row-input flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white disabled:bg-slate-100 disabled:text-slate-500" />
+                  ${r.isCrossDept && !rowLocked ? `<button type="button" data-row="${idx}" class="btn-remove-cross p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200" title="นำออก"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ""}
                 </div>
                 <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
                   <span class="font-semibold text-slate-500">ลายเซ็นต์พนักงาน:</span>
@@ -2003,6 +2097,28 @@
           showToast(res.localOnly ? "HR บันทึกการแก้ไขและล็อกใบโอทีเรียบร้อย" : "HR บันทึกการแก้ไขขึ้น Google Sheets เรียบร้อย", "success");
           renderAll();
         });
+      }
+      const btnSupSaveEdits = document.getElementById("btn-sup-save-edits");
+      if (btnSupSaveEdits) {
+        btnSupSaveEdits.addEventListener("click", async () => {
+          btnSupSaveEdits.disabled = true;
+          const periodLabel = getPayrollPeriod(d.date, d.cycleMode).label;
+          const res = await cloudPost({ action: "submit_sheet", sheet: d, periodLabel });
+          btnSupSaveEdits.disabled = false;
+          if (!res.ok) return;
+          const idx = state.sheets.findIndex(s => s.sheetId === d.sheetId);
+          if (idx !== -1) state.sheets[idx] = JSON.parse(JSON.stringify(d));
+          saveState();
+          showToast(res.localOnly ? "บันทึกการแก้ไขชั่วโมงโอทีเรียบร้อย" : "บันทึกการแก้ไขชั่วโมงโอทีขึ้น Google Sheets เรียบร้อย", "success");
+          renderAll();
+        });
+      }
+      const btnSaveEditsBot = document.getElementById("btn-hr-save-edits-bottom");
+      if (btnSaveEditsBot) {
+        btnSaveEditsBot.onclick = () => {
+          const topSave = document.getElementById("btn-hr-save-edits") || document.getElementById("btn-sup-save-edits");
+          if (topSave) topSave.click();
+        };
       }
       const btnApproveDirect = document.getElementById("btn-hr-approve-direct");
       if (btnApproveDirect) {
@@ -2208,7 +2324,7 @@
               <td class="py-3 px-4">${statusPill}</td>
               <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                 ${state.role === "hr" && s.status !== "approved" ? `<button type="button" data-sheet-id="${s.sheetId}" class="btn-approve-sheet px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">อนุมัติ</button>` : ""}
-                <button type="button" data-sheet-id="${s.sheetId}" class="btn-open-sheet px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">เปิดดู${state.role === "hr" ? " / แก้ไข" : ""}</button>
+                <button type="button" data-sheet-id="${s.sheetId}" class="btn-open-sheet px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">เปิดดู / แก้ไข</button>
                 <button type="button" data-sheet-id="${s.sheetId}" class="btn-print-sheet px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">พิมพ์ฟอร์ม</button>
                 ${state.role === "hr" ? `<button type="button" data-sheet-id="${s.sheetId}" class="btn-delete-sheet px-2 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold hover:bg-rose-100" title="ลบใบโอที (เฉพาะ HR)">ลบ</button>` : ""}
               </td>
@@ -3344,28 +3460,45 @@
       // Delegated events inside Mobile OT Cards (Phone Supervisors)
       const mobileCardsEl = document.getElementById("ot-mobile-cards");
       mobileCardsEl.addEventListener("click", (e) => {
-        if (isCurrentSheetLocked()) return;
         const toggleBtn = e.target.closest(".btn-toggle-ot");
         if (toggleBtn) {
           const idx = Number(toggleBtn.dataset.row);
-          state.currentDraft.rows[idx].doOT = toggleBtn.dataset.val === "true";
+          const row = state.currentDraft.rows[idx];
+          if (isRowLockedForUser(state.currentDraft, row)) {
+            showToast("พนักงานคนนี้เซ็นต์แล้ว ไม่สามารถแก้ไขได้ กรุณาแจ้ง HR", "warning");
+            return;
+          }
+          row.doOT = toggleBtn.dataset.val === "true";
           renderCreateView();
           return;
         }
         const remBtn = e.target.closest(".btn-remove-cross");
         if (remBtn) {
           const idx = Number(remBtn.dataset.row);
+          const row = state.currentDraft.rows[idx];
+          if (isRowLockedForUser(state.currentDraft, row)) return;
           state.currentDraft.rows.splice(idx, 1);
           renderCreateView();
         }
       });
       mobileCardsEl.addEventListener("change", (e) => {
-        if (isCurrentSheetLocked()) return;
         const inp = e.target.closest(".row-input");
         if (!inp) return;
         const idx = Number(inp.dataset.row);
         const field = inp.dataset.field;
         const row = state.currentDraft.rows[idx];
+        if (isRowLockedForUser(state.currentDraft, row)) {
+          showToast("พนักงานคนนี้เซ็นต์แล้ว ไม่สามารถแก้ไขได้ กรุณาแจ้ง HR", "warning");
+          renderCreateView();
+          return;
+        }
+        if (field === "hours") {
+          const newH = Math.max(0, Math.min(24, parseFloat(inp.value) || 0));
+          row.hours = Math.round(newH * 100) / 100;
+          row.end = addHoursToTime(row.start, row.hours);
+          renderCreateView();
+          return;
+        }
         row[field] = inp.value;
         if (field === "start" || field === "end") {
           row.hours = calcHours(row.start, row.end);
@@ -3375,28 +3508,45 @@
 
       // Delegated events inside OT table
       document.getElementById("ot-table-body").addEventListener("click", (e) => {
-        if (isCurrentSheetLocked()) return;
         const toggleBtn = e.target.closest(".btn-toggle-ot");
         if (toggleBtn) {
           const idx = Number(toggleBtn.dataset.row);
-          state.currentDraft.rows[idx].doOT = toggleBtn.dataset.val === "true";
+          const row = state.currentDraft.rows[idx];
+          if (isRowLockedForUser(state.currentDraft, row)) {
+            showToast("พนักงานคนนี้เซ็นต์แล้ว ไม่สามารถแก้ไขได้ กรุณาแจ้ง HR", "warning");
+            return;
+          }
+          row.doOT = toggleBtn.dataset.val === "true";
           renderCreateView();
           return;
         }
         const remBtn = e.target.closest(".btn-remove-cross");
         if (remBtn) {
           const idx = Number(remBtn.dataset.row);
+          const row = state.currentDraft.rows[idx];
+          if (isRowLockedForUser(state.currentDraft, row)) return;
           state.currentDraft.rows.splice(idx, 1);
           renderCreateView();
         }
       });
       document.getElementById("ot-table-body").addEventListener("change", (e) => {
-        if (isCurrentSheetLocked()) return;
         const inp = e.target.closest(".row-input");
         if (!inp) return;
         const idx = Number(inp.dataset.row);
         const field = inp.dataset.field;
         const row = state.currentDraft.rows[idx];
+        if (isRowLockedForUser(state.currentDraft, row)) {
+          showToast("พนักงานคนนี้เซ็นต์แล้ว ไม่สามารถแก้ไขได้ กรุณาแจ้ง HR", "warning");
+          renderCreateView();
+          return;
+        }
+        if (field === "hours") {
+          const newH = Math.max(0, Math.min(24, parseFloat(inp.value) || 0));
+          row.hours = Math.round(newH * 100) / 100;
+          row.end = addHoursToTime(row.start, row.hours);
+          renderCreateView();
+          return;
+        }
         row[field] = inp.value;
         if (field === "start" || field === "end") {
           row.hours = calcHours(row.start, row.end);
@@ -3876,8 +4026,11 @@
           const found = state.sheets.find(s => s.sheetId === openBtn.dataset.sheetId);
           if (found) {
             state.currentDraft = JSON.parse(JSON.stringify(found));
-            state.hrUnlockedSheetId = null;
+            state.hrUnlockedSheetId = state.role === "hr" ? found.sheetId : null;
             state.activeTab = "create";
+            if (state.role === "hr") {
+              showToast("ปลดล็อกโหมดแก้ไข (HR) พร้อมแก้ชั่วโมงรายบุคคลแล้ว", "info");
+            }
             renderAll();
           }
           return;
