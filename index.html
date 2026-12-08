@@ -566,6 +566,7 @@
           <div>
             <p id="txt-empsign-loading-title" class="text-sm font-bold text-slate-900">กำลังตรวจสอบข้อมูล...</p>
             <p id="txt-empsign-loading-sub" class="text-xs text-slate-500 mt-0.5">กรุณารอสักครู่ ระบบกำลังเชื่อมต่อข้อมูลล่าสุด</p>
+            <p id="txt-empsign-loading-my" class="text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-1.5 mt-2 leading-relaxed">လုပ်ဆောင်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)</p>
           </div>
         </div>
       </div>
@@ -1019,6 +1020,7 @@
       <div>
         <p id="global-busy-title" class="text-sm font-bold text-slate-900">กำลังดำเนินการ...</p>
         <p id="global-busy-sub" class="text-xs text-slate-500 mt-1">กรุณารอสักครู่ ห้ามกดซ้ำ</p>
+        <p id="global-busy-my" class="text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-1.5 mt-2.5 leading-relaxed">လုပ်ဆောင်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)</p>
       </div>
     </div>
   </div>
@@ -1566,19 +1568,21 @@
     async function cloudPost(payload, silentError = false) {
       if (!state.gasUrl || !state.gasUrl.startsWith("https://")) return { ok: true, localOnly: true };
       const busyMsgMap = {
-        submit_sheet: "กำลังส่งใบโอทีให้ HR...",
-        hr_update_sheet: "กำลังบันทึกการแก้ไขใบโอที...",
-        hr_approve_sheet: "กำลังอนุมัติใบโอที...",
-        delete_sheet: "กำลังลบใบโอทีออกจากระบบ...",
-        add_employee: "กำลังเพิ่มรายชื่อพนักงาน...",
-        update_employee: "กำลังบันทึกการแก้ไขพนักงาน...",
-        delete_employee: "กำลังลบรายชื่อพนักงาน...",
-        seed_employees: "กำลังอัปโหลดรายชื่อพนักงาน...",
-        save_signature: "กำลังบันทึกลายเซ็นต์..."
+        submit_sheet: { th: "กำลังส่งใบโอทีให้ HR...", my: "HR သို့ OT ဖောင်ပို့နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        hr_update_sheet: { th: "กำลังบันทึกการแก้ไขใบโอที...", my: "OT ပြင်ဆင်ချက်ကို သိမ်းဆည်းနေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        hr_approve_sheet: { th: "กำลังอนุมัติใบโอที...", my: "OT ဖောင်ကို အတည်ပြုနေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        delete_sheet: { th: "กำลังลบใบโอทีออกจากระบบ...", my: "OT ဖောင်ကို ဖျက်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        add_employee: { th: "กำลังเพิ่มรายชื่อพนักงาน...", my: "ဝန်ထမ်းအမည် ထည့်သွင်းနေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        update_employee: { th: "กำลังบันทึกการแก้ไขพนักงาน...", my: "ဝန်ထမ်းအချက်အလက် သိမ်းဆည်းနေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        delete_employee: { th: "กำลังลบรายชื่อพนักงาน...", my: "ဝန်ထမ်းအမည် ဖျက်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        seed_employees: { th: "กำลังอัปโหลดรายชื่อพนักงาน...", my: "ဝန်ထမ်းစာရင်း တင်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        save_paint_room: { th: "กำลังบันทึกค่าห้องสี...", my: "ဆေးခန်းကြေး သိမ်းဆည်းနေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" },
+        save_signature: { th: "กำลังบันทึกลายเซ็นต์...", my: "လက်မှတ် သိမ်းဆည်းနေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" }
       };
       const isEmpSign = payload && payload.action === "save_signature";
       if (!isEmpSign) {
-        showGlobalBusy(busyMsgMap[payload && payload.action] || "กำลังดำเนินการ...", "กรุณารอสักครู่ ห้ามกดซ้ำ");
+        const bItem = busyMsgMap[payload && payload.action] || { th: "กำลังดำเนินการ...", my: "လုပ်ဆောင်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)" };
+        showGlobalBusy(bItem.th, "กรุณารอสักครู่ ห้ามกดซ้ำ", bItem.my);
       }
       try {
         const res = await fetch(state.gasUrl, {
@@ -1642,13 +1646,15 @@
     // 4. TOAST HELPER
     // =========================================================================
     let busyDepth = 0;
-    function showGlobalBusy(title = "กำลังดำเนินการ...", sub = "กรุณารอสักครู่ ห้ามกดซ้ำ") {
+    function showGlobalBusy(title = "กำลังดำเนินการ...", sub = "กรุณารอสักครู่ ห้ามกดซ้ำ", myText = "လုပ်ဆောင်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)") {
       busyDepth++;
       const ov = document.getElementById("global-busy-overlay");
       const tEl = document.getElementById("global-busy-title");
       const sEl = document.getElementById("global-busy-sub");
+      const mEl = document.getElementById("global-busy-my");
       if (tEl) tEl.textContent = title;
       if (sEl) sEl.textContent = sub;
+      if (mEl) mEl.textContent = myText || "လုပ်ဆောင်နေပါသည်... ခေတ္တစောင့်ပါ (ထပ်မနှိပ်ပါနှင့်)";
       if (ov) {
         ov.classList.remove("hidden");
         ov.classList.add("flex");
