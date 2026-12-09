@@ -2229,7 +2229,7 @@
         rangeEl.textContent = fullLbl ? `${fullLbl}` : "รวมรายวัน 2 งวด + พนักงานรายเดือน";
       }
 
-      const allDepts = getAllDepts();
+      const allDepts = getAllDepartments();
       const deptMap = {};
       allDepts.forEach(d => { deptMap[d] = { dept: d, daily1: 0, daily2: 0, monthly: 0, total: 0 }; });
 
@@ -2432,7 +2432,7 @@
         }
       });
 
-      renderMonthlyAllDeptSummary();
+      try { renderMonthlyAllDeptSummary(); } catch (e) { console.error(e); }
 
       // Subtab switcher (sheets / emp / daily)
       const subtabs = [
