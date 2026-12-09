@@ -385,11 +385,57 @@
         </div>
       </div>
 
-      <!-- Chart Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <h3 class="text-sm font-bold text-slate-800 mb-3">ชั่วโมง OT แยกตามแผนก (ประจำงวดที่เลือก)</h3>
-        <div class="relative h-64">
-          <canvas id="dept-ot-chart"></canvas>
+      <!-- Chart Card + Right Monthly All-Dept Summary Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">ชั่วโมง OT แยกตามแผนก (ประจำงวดที่เลือก)</h3>
+          <div class="relative flex-1 min-h-[260px]">
+            <canvas id="dept-ot-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">สรุป OT รวมทุกแผนก (รายเดือน)</h3>
+              <p id="monthly-summary-range-label" class="text-[11px] text-slate-500 mt-0.5">รวมรายวัน 2 งวด + พนักงานรายเดือน</p>
+            </div>
+            <select id="filter-monthly-summary-month" class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-bold text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-2 py-2 text-center">
+              <p class="text-[10px] font-bold text-amber-800">รายวัน งวด 1</p>
+              <p class="text-[9px] text-amber-600">(26 – 10)</p>
+              <p id="msum-daily1" class="text-sm font-extrabold text-amber-900 mt-0.5">0 ชม.</p>
+            </div>
+            <div class="rounded-xl bg-sky-50 border border-sky-200/80 px-2 py-2 text-center">
+              <p class="text-[10px] font-bold text-sky-800">รายวัน งวด 2</p>
+              <p class="text-[9px] text-sky-600">(11 – 25)</p>
+              <p id="msum-daily2" class="text-sm font-extrabold text-sky-900 mt-0.5">0 ชม.</p>
+            </div>
+            <div class="rounded-xl bg-violet-50 border border-violet-200/80 px-2 py-2 text-center">
+              <p class="text-[10px] font-bold text-violet-800">รายเดือน</p>
+              <p class="text-[9px] text-violet-600">(26 – 25)</p>
+              <p id="msum-monthly" class="text-sm font-extrabold text-violet-900 mt-0.5">0 ชม.</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto flex-1 max-h-60 overflow-y-auto rounded-xl border border-slate-100">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-600 text-[11px] font-bold sticky top-0 border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-2.5">แผนก</th>
+                  <th class="py-2 px-1.5 text-center text-amber-700 whitespace-nowrap">งวด 1</th>
+                  <th class="py-2 px-1.5 text-center text-sky-700 whitespace-nowrap">งวด 2</th>
+                  <th class="py-2 px-1.5 text-center text-violet-700 whitespace-nowrap">รายเดือน</th>
+                  <th class="py-2 px-2.5 text-right text-emerald-700 whitespace-nowrap">รวม (ชม.)</th>
+                </tr>
+              </thead>
+              <tbody id="monthly-summary-dept-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -2148,6 +2194,101 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function renderMonthlyAllDeptSummary() {
+      const selEl = document.getElementById("filter-monthly-summary-month");
+      const rangeEl = document.getElementById("monthly-summary-range-label");
+      const tbody = document.getElementById("monthly-summary-dept-body");
+      if (!selEl || !tbody) return;
+
+      const monthMap = new Map();
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const curP = getPayrollPeriod(todayIso, "monthly26");
+      if (curP.key) monthMap.set(curP.key, curP.label);
+
+      (state.sheets || []).forEach(s => {
+        if (!s.date) return;
+        const p = getPayrollPeriod(s.date, "monthly26");
+        if (p.key) monthMap.set(p.key, p.label);
+      });
+
+      const sortedKeys = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
+      const prevSel = state.selectedMonthlySummaryKey || selEl.value;
+      const activeKey = (prevSel && monthMap.has(prevSel)) ? prevSel : (sortedKeys[0] || curP.key);
+      state.selectedMonthlySummaryKey = activeKey;
+
+      selEl.innerHTML = sortedKeys.map(k => {
+        const parts = k.replace("M26-", "").split("-");
+        const yNum = Number(parts[0]);
+        const mNum = Number(parts[1]);
+        const shortLabel = `${THAI_MONTHS[mNum - 1] || ""} ${yNum + 543}`;
+        return `<option value="${k}" ${k === activeKey ? "selected" : ""}>เดือน ${shortLabel}</option>`;
+      }).join("");
+
+      if (rangeEl) {
+        const fullLbl = monthMap.get(activeKey) || "";
+        rangeEl.textContent = fullLbl ? `${fullLbl}` : "รวมรายวัน 2 งวด + พนักงานรายเดือน";
+      }
+
+      const allDepts = getAllDepts();
+      const deptMap = {};
+      allDepts.forEach(d => { deptMap[d] = { dept: d, daily1: 0, daily2: 0, monthly: 0, total: 0 }; });
+
+      let totD1 = 0, totD2 = 0, totMon = 0, grandTot = 0;
+      (state.sheets || []).forEach(s => {
+        if (!s.date) return;
+        const mPeriod = getPayrollPeriod(s.date, "monthly26");
+        if (mPeriod.key !== activeKey) return;
+        const bwPeriod = getPayrollPeriod(s.date, "biweekly");
+        const isP1 = bwPeriod.key.endsWith("-1");
+        if (!deptMap[s.dept]) deptMap[s.dept] = { dept: s.dept, daily1: 0, daily2: 0, monthly: 0, total: 0 };
+
+        (s.rows || []).forEach(r => {
+          if (!r.doOT) return;
+          const h = Number(r.hours) || 0;
+          const pt = getEmpPayType(r.id);
+          if (pt === "monthly") {
+            deptMap[s.dept].monthly += h;
+            totMon += h;
+          } else if (isP1) {
+            deptMap[s.dept].daily1 += h;
+            totD1 += h;
+          } else {
+            deptMap[s.dept].daily2 += h;
+            totD2 += h;
+          }
+          deptMap[s.dept].total += h;
+          grandTot += h;
+        });
+      });
+
+      const fmt = (n) => Math.round(n * 100) / 100;
+      const d1El = document.getElementById("msum-daily1");
+      const d2El = document.getElementById("msum-daily2");
+      const mEl = document.getElementById("msum-monthly");
+      if (d1El) d1El.textContent = `${fmt(totD1)} ชม.`;
+      if (d2El) d2El.textContent = `${fmt(totD2)} ชม.`;
+      if (mEl) mEl.textContent = `${fmt(totMon)} ชม.`;
+
+      const rowsList = Object.values(deptMap);
+      tbody.innerHTML = rowsList.map(d => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 px-2.5 font-semibold text-slate-800 truncate max-w-[130px]" title="${d.dept}">${d.dept}</td>
+          <td class="py-1.5 px-1.5 text-center ${d.daily1 ? "font-bold text-amber-800" : "text-slate-300"}">${d.daily1 ? fmt(d.daily1) : "-"}</td>
+          <td class="py-1.5 px-1.5 text-center ${d.daily2 ? "font-bold text-sky-800" : "text-slate-300"}">${d.daily2 ? fmt(d.daily2) : "-"}</td>
+          <td class="py-1.5 px-1.5 text-center ${d.monthly ? "font-bold text-violet-800" : "text-slate-300"}">${d.monthly ? fmt(d.monthly) : "-"}</td>
+          <td class="py-1.5 px-2.5 text-right font-extrabold ${d.total ? "text-emerald-700" : "text-slate-300"}">${d.total ? fmt(d.total) : "0"}</td>
+        </tr>
+      `).join("") + `
+        <tr class="bg-slate-100/95 font-extrabold text-slate-900 border-t-2 border-slate-300 sticky bottom-0">
+          <td class="py-2 px-2.5">รวมทุกแผนก</td>
+          <td class="py-2 px-1.5 text-center text-amber-900">${fmt(totD1)}</td>
+          <td class="py-2 px-1.5 text-center text-sky-900">${fmt(totD2)}</td>
+          <td class="py-2 px-1.5 text-center text-violet-900">${fmt(totMon)}</td>
+          <td class="py-2 px-2.5 text-right text-emerald-700">${fmt(grandTot)} ชม.</td>
+        </tr>
+      `;
+    }
+
     function renderSummaryView() {
       const payTypeSel = document.getElementById("filter-paytype");
       const periodSel = document.getElementById("filter-period");
@@ -2290,6 +2431,8 @@
           }
         }
       });
+
+      renderMonthlyAllDeptSummary();
 
       // Subtab switcher (sheets / emp / daily)
       const subtabs = [
@@ -2791,21 +2934,42 @@
 
     function setupPWAManifest() {
       try {
+        // Remove any old/stale manifest links first
+        document.querySelectorAll('link[rel="manifest"]').forEach(el => el.remove());
+
+        const pageBase = window.location.href.split("#")[0].split("?")[0];
+        const absStartUrl = pageBase.startsWith("http")
+          ? (pageBase + "#/sign")
+          : "https://hrnano32-maker.github.io/Smart-OT-Portal/#/sign";
+        const absScope = pageBase.startsWith("http")
+          ? pageBase.substring(0, pageBase.lastIndexOf("/") + 1)
+          : "https://hrnano32-maker.github.io/Smart-OT-Portal/";
+
         const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0f172a"/><text x="96" y="112" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-weight="800" font-size="48">NANO</text></svg>`;
         const iconUrl = "data:image/svg+xml;base64," + btoa(iconSvg);
+
+        // Set apple-touch-icon so iOS/Android shortcuts show the NANO logo cleanly
+        if (!document.querySelector('link[rel="apple-touch-icon"]')) {
+          const ati = document.createElement("link");
+          ati.rel = "apple-touch-icon";
+          ati.href = iconUrl;
+          document.head.appendChild(ati);
+        }
+
         const manifest = {
           name: "NANO OT — เซ็นต์รับทราบโอที",
           short_name: "NANO OT",
-          start_url: "#/sign",
+          id: absStartUrl,
+          start_url: absStartUrl,
+          scope: absScope,
           display: "standalone",
           background_color: "#f8fafc",
           theme_color: "#0f172a",
-          icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+          icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" }]
         };
-        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
         const link = document.createElement("link");
         link.rel = "manifest";
-        link.href = URL.createObjectURL(blob);
+        link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
         document.head.appendChild(link);
       } catch (e) {}
 
@@ -3284,6 +3448,7 @@
         });
         const tc = document.getElementById("toast-container");
         if (tc) tc.innerHTML = "";
+        document.querySelectorAll('link[rel="manifest"]').forEach(el => el.remove());
         const htmlSource = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
         const injected = htmlSource.replace(
           /const DEFAULT_GAS_URL = ".*?";/,
@@ -3713,6 +3878,13 @@
       document.getElementById("filter-paytype").addEventListener("change", renderSummaryView);
       document.getElementById("filter-period").addEventListener("change", renderSummaryView);
       document.getElementById("filter-dept").addEventListener("change", renderSummaryView);
+      const monthSumSel = document.getElementById("filter-monthly-summary-month");
+      if (monthSumSel) {
+        monthSumSel.addEventListener("change", (e) => {
+          state.selectedMonthlySummaryKey = e.target.value;
+          renderMonthlyAllDeptSummary();
+        });
+      }
       document.getElementById("filter-emp").addEventListener("change", () => {
         if (document.getElementById("filter-emp").value !== "ALL" && state.summarySubTab === "sheets") {
           state.summarySubTab = "daily";
