@@ -47,6 +47,10 @@
       #print-area, #print-area * {
         visibility: visible !important;
       }
+      #print-area, #print-area * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       #print-area {
         position: fixed !important;
         left: 0 !important;
@@ -400,8 +404,14 @@
               <h3 class="text-sm font-bold text-slate-800">สรุป OT รวมทุกแผนก (รายเดือน)</h3>
               <p id="monthly-summary-range-label" class="text-[11px] text-slate-500 mt-0.5">รวมรายวัน 2 งวด + พนักงานรายเดือน</p>
             </div>
-            <select id="filter-monthly-summary-month" class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-bold text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
-            </select>
+            <div class="flex items-center gap-1.5">
+              <select id="filter-monthly-summary-month" class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-bold text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+              </select>
+              <button id="btn-print-monthly-exec" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition shrink-0" title="พิมพ์หรือบันทึกเป็น PDF สรุปรายเดือน (1 หน้า) ส่งผู้บริหาร">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>พิมพ์ / PDF</span>
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-3 gap-2 mb-3">
@@ -461,6 +471,7 @@
                 <th class="py-3 px-4">แผนก</th>
                 <th class="py-3 px-4 text-center">คนทำ OT</th>
                 <th class="py-3 px-4 text-center">ชั่วโมงรวม</th>
+                <th class="py-3 px-4 text-center">ลายเซ็นต์</th>
                 <th class="py-3 px-4">สถานะ</th>
                 <th class="py-3 px-4 text-right">จัดการ</th>
               </tr>
@@ -991,7 +1002,7 @@
   <div id="modal-official-print" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
       <div class="p-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50 no-print">
-        <span class="text-sm font-bold text-slate-800">ตัวอย่างแบบฟอร์มทางการ (NANO MIRROR INDUSTRY CO., LTD.)</span>
+        <span id="print-modal-title" class="text-sm font-bold text-slate-800">ตัวอย่างแบบฟอร์มทางการ (NANO MIRROR INDUSTRY CO., LTD.)</span>
         <div class="flex items-center gap-2">
           <button id="btn-do-print" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-slate-800">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
@@ -1006,6 +1017,29 @@
     </div>
   </div>
 
+
+  <!-- ==================== MODAL: SHEET SIGNATURE STATUS (UNSIGNED LIST) ==================== -->
+  <div id="modal-sig-status" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="sig-status-modal-title" class="text-sm font-bold text-slate-900">สถานะลายเซ็นต์พนักงาน</h3>
+          <p id="sig-status-modal-sub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="btn-close-sig-status" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="sig-status-modal-body" class="p-4 overflow-y-auto space-y-4"></div>
+      <div class="p-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-copy-unsigned-line" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>คัดลอกรายชื่อคนยังไม่เซ็นต์ส่ง LINE</span>
+        </button>
+        <button id="btn-close-sig-status-bot" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold">ปิด</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== MODAL: IN-PAGE CONFIRM DIALOG ==================== -->
   <div id="modal-confirm" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -2456,10 +2490,22 @@
       // Subtab A: Daily Sheets
       const sheetsBody = document.getElementById("summary-sheets-body");
       if (!matchedSheets.length) {
-        sheetsBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">ไม่พบข้อมูลใบโอทีตามเงื่อนไขที่เลือก</td></tr>`;
+        sheetsBody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">ไม่พบข้อมูลใบโอทีตามเงื่อนไขที่เลือก</td></tr>`;
       } else {
         sheetsBody.innerHTML = matchedSheets.map(({ sheet: s, period: p, activeRows }) => {
           const hrs = activeRows.reduce((sum, r) => sum + (Number(r.hours) || 0), 0);
+          const signedCnt = activeRows.filter(r => isEmployeeRowSigned(r.id, s.date, r.sigDataUrl)).length;
+          const totalCnt = activeRows.length;
+          let sigBadgeHtml = `<span class="text-xs text-slate-400">—</span>`;
+          if (totalCnt > 0) {
+            if (signedCnt === totalCnt) {
+              sigBadgeHtml = `<button type="button" data-sheet-id="${s.sheetId}" class="btn-view-sig-status inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer" title="เซ็นต์ครบทุกคนแล้ว (คลิกดูรายชื่อ)">✓ ครบ ${signedCnt}/${totalCnt}</button>`;
+            } else if (signedCnt === 0) {
+              sigBadgeHtml = `<button type="button" data-sheet-id="${s.sheetId}" class="btn-view-sig-status inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 transition cursor-pointer" title="คลิกดูรายชื่อพนักงานที่ยังไม่เซ็นต์">ยังไม่เซ็นต์ 0/${totalCnt}</button>`;
+            } else {
+              sigBadgeHtml = `<button type="button" data-sheet-id="${s.sheetId}" class="btn-view-sig-status inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition cursor-pointer" title="คลิกดูรายชื่อพนักงานที่ยังไม่เซ็นต์">เซ็นต์แล้ว ${signedCnt}/${totalCnt}</button>`;
+            }
+          }
           const statusPill = s.status === "approved"
             ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">อนุมัติแล้ว</span>`
             : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">ส่ง HR แล้ว (ล็อก)</span>`;
@@ -2470,6 +2516,7 @@
               <td class="py-3 px-4 font-bold text-slate-900">${s.dept} <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${inferSheetSession(s) === "โอทีเช้า" ? "bg-amber-100 text-amber-800" : "bg-indigo-50 text-indigo-700"}">${inferSheetSession(s)}</span> <span class="ml-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${s.otRate || "1.5x"}</span></td>
               <td class="py-3 px-4 text-center font-bold text-indigo-700">${activeRows.length} คน</td>
               <td class="py-3 px-4 text-center font-bold text-emerald-700">${Math.round(hrs * 100) / 100} ชม.</td>
+              <td class="py-3 px-4 text-center whitespace-nowrap">${sigBadgeHtml}</td>
               <td class="py-3 px-4">${statusPill}</td>
               <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                 ${state.role === "hr" && s.status !== "approved" ? `<button type="button" data-sheet-id="${s.sheetId}" class="btn-approve-sheet px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">อนุมัติ</button>` : ""}
@@ -2649,7 +2696,300 @@
       }).join("");
     }
 
+    let lastSigStatusCopyText = "";
+
+    function openSigStatusModal(sheet) {
+      if (!sheet) return;
+      const activeRows = (sheet.rows || []).filter(r => r.doOT);
+      const unsigned = [];
+      const signed = [];
+      activeRows.forEach(r => {
+        if (isEmployeeRowSigned(r.id, sheet.date, r.sigDataUrl)) {
+          signed.push(r);
+        } else {
+          unsigned.push(r);
+        }
+      });
+
+      document.getElementById("sig-status-modal-title").textContent = `สถานะลายเซ็นต์ — ${sheet.dept} (${formatThaiDate(sheet.date)})`;
+      document.getElementById("sig-status-modal-sub").textContent = `${inferSheetSession(sheet)} • อัตรา ${sheet.otRate || "1.5x"} • เซ็นต์แล้ว ${signed.length}/${activeRows.length} คน`;
+
+      const copyBtn = document.getElementById("btn-copy-unsigned-line");
+      if (unsigned.length) {
+        const lines = [
+          `📢 แจ้งเตือนเซ็นต์ชื่อ OT แผนก ${sheet.dept} (${formatThaiDate(sheet.date)})`,
+          `ยังไม่ได้เซ็นต์ชื่อ ${unsigned.length} คน:`,
+          ...unsigned.map((r, i) => `${i + 1}. ${r.id} ${r.name} (${r.start}-${r.end} / ${r.hours} ชม.)`),
+          `ลิงก์เซ็นต์ชื่อ: ${buildEmployeeSignUrl()}`
+        ];
+        lastSigStatusCopyText = lines.join("\n");
+        if (copyBtn) copyBtn.classList.remove("hidden");
+      } else {
+        lastSigStatusCopyText = "";
+        if (copyBtn) copyBtn.classList.add("hidden");
+      }
+
+      const body = document.getElementById("sig-status-modal-body");
+      body.innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-center">
+            <p class="text-[11px] font-bold text-emerald-700">เซ็นต์แล้ว</p>
+            <p class="text-xl font-extrabold text-emerald-800">${signed.length} คน</p>
+          </div>
+          <div class="rounded-xl ${unsigned.length ? "bg-rose-50 border-rose-200" : "bg-slate-50 border-slate-200"} border p-3 text-center">
+            <p class="text-[11px] font-bold ${unsigned.length ? "text-rose-700" : "text-slate-500"}">ยังไม่เซ็นต์</p>
+            <p class="text-xl font-extrabold ${unsigned.length ? "text-rose-800" : "text-slate-400"}">${unsigned.length} คน</p>
+          </div>
+        </div>
+        ${unsigned.length ? `
+          <div>
+            <h4 class="text-xs font-bold text-rose-700 mb-2">รายชื่อพนักงานที่ยังไม่เซ็นต์ (${unsigned.length} คน)</h4>
+            <div class="divide-y divide-rose-100 rounded-xl border border-rose-200 bg-rose-50/40">
+              ${unsigned.map((r, i) => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span class="font-bold text-rose-700 mr-1">${i + 1}.</span>
+                    <span class="font-mono font-bold text-slate-700">${r.id}</span>
+                    <span class="font-semibold text-slate-900 ml-1">${r.name}</span>
+                  </div>
+                  <span class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">${r.start}–${r.end} (${r.hours} ชม.)</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : `
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center text-xs font-bold text-emerald-800">
+            ✓ พนักงานทุกคนในใบนี้ลงลายเซ็นต์ครบเรียบร้อยแล้ว!
+          </div>
+        `}
+        ${signed.length ? `
+          <div>
+            <h4 class="text-xs font-bold text-emerald-700 mb-2">รายชื่อพนักงานที่เซ็นต์แล้ว (${signed.length} คน)</h4>
+            <div class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white max-h-48 overflow-y-auto">
+              ${signed.map((r, i) => `
+                <div class="px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span class="font-mono font-bold text-slate-600">${r.id}</span>
+                    <span class="text-slate-800 ml-1">${r.name}</span>
+                  </div>
+                  <span class="text-[11px] font-bold text-emerald-700">✓ เซ็นต์แล้ว</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+
+      const modal = document.getElementById("modal-sig-status");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openMonthlyExecutivePrintModal() {
+      const selEl = document.getElementById("filter-monthly-summary-month");
+      const activeKey = state.selectedMonthlySummaryKey || (selEl && selEl.value) || getPayrollPeriod(new Date().toISOString().slice(0, 10), "monthly26").key;
+      const parts = String(activeKey || "").replace("M26-", "").split("-");
+      const yNum = Number(parts[0]) || new Date().getFullYear();
+      const mNum = Number(parts[1]) || (new Date().getMonth() + 1);
+      const prevM = mNum === 1 ? 12 : mNum - 1;
+      const monthTitle = `${THAI_MONTHS[mNum - 1] || ""} ${yNum + 543}`;
+      const periodRangeText = `รอบตัดวิก 26 ${THAI_MONTHS[prevM - 1]} – 25 ${THAI_MONTHS[mNum - 1]} ${yNum + 543}`;
+
+      const allDepts = getAllDepartments();
+      const deptMap = {};
+      allDepts.forEach(d => { deptMap[d] = { dept: d, daily1: 0, daily2: 0, monthly: 0, total: 0, headcount: 0 }; });
+
+      let totD1 = 0, totD2 = 0, totMon = 0, grandTot = 0, totalSheets = 0, totalPersonDays = 0;
+      const rateTot = { "1.5x": 0, "2.0x": 0, "3.0x": 0 };
+
+      (state.sheets || []).forEach(s => {
+        if (!s.date) return;
+        if (getPayrollPeriod(s.date, "monthly26").key !== activeKey) return;
+        totalSheets++;
+        const isP1 = getPayrollPeriod(s.date, "biweekly").key.endsWith("-1");
+        if (!deptMap[s.dept]) deptMap[s.dept] = { dept: s.dept, daily1: 0, daily2: 0, monthly: 0, total: 0, headcount: 0 };
+        const rKey = (s.otRate && rateTot[s.otRate] !== undefined) ? s.otRate : "1.5x";
+
+        (s.rows || []).forEach(r => {
+          if (!r.doOT) return;
+          const h = Number(r.hours) || 0;
+          const pt = getEmpPayType(r.id);
+          if (pt === "monthly") { deptMap[s.dept].monthly += h; totMon += h; }
+          else if (isP1) { deptMap[s.dept].daily1 += h; totD1 += h; }
+          else { deptMap[s.dept].daily2 += h; totD2 += h; }
+          deptMap[s.dept].total += h;
+          deptMap[s.dept].headcount += 1;
+          grandTot += h;
+          totalPersonDays += 1;
+          rateTot[rKey] += h;
+        });
+      });
+
+      // Paint Room summary for the same month
+      const paintByEmp = new Map();
+      let paintDayTot = 0, paintOtTot = 0;
+      (state.paintRoomRecords || []).forEach(pr => {
+        if (!pr.date || getPayrollPeriod(pr.date, "monthly26").key !== activeKey) return;
+        if (!paintByEmp.has(pr.empId)) {
+          paintByEmp.set(pr.empId, { empId: pr.empId, name: pr.name || pr.empId, dept: pr.dept || "", day: 0, ot: 0 });
+        }
+        const rec = paintByEmp.get(pr.empId);
+        const j = Number(pr.jobs) || 1;
+        if (String(pr.slot || "").includes("17:15")) { rec.ot += j; paintOtTot += j; }
+        else { rec.day += j; paintDayTot += j; }
+      });
+
+      const fmt = n => Math.round(n * 100) / 100;
+      const deptRows = Object.values(deptMap).sort((a, b) => b.total - a.total);
+      const maxDeptHrs = Math.max(1, ...deptRows.map(d => d.total));
+      const barColors = ["#0f172a", "#4f46e5", "#0284c7", "#059669", "#d97706", "#7c3aed", "#334155", "#0891b2", "#475569"];
+      const printDateStr = new Date().toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
+
+      const titleEl = document.getElementById("print-modal-title");
+      if (titleEl) titleEl.textContent = `รายงานสรุป OT & ค่าห้องสี ประจำเดือน ${monthTitle} (สำหรับผู้บริหาร)`;
+
+      document.getElementById("print-area").innerHTML = `
+        <div class="space-y-4 text-slate-900" style="font-family: 'Sarabun', sans-serif;">
+          <div class="flex items-start justify-between border-b-2 border-slate-900 pb-3">
+            <div>
+              <p class="text-[11px] font-bold tracking-wider text-slate-500 uppercase">NANO MIRROR INDUSTRY CO., LTD.</p>
+              <h1 class="text-xl font-extrabold text-slate-900 mt-0.5">รายงานสรุปการทำงานล่วงเวลา (OT) ประจำเดือน ${monthTitle}</h1>
+              <p class="text-xs text-slate-600 mt-0.5">${periodRangeText} • ใบโอทีทั้งหมด ${totalSheets} ฉบับ (${totalPersonDays} คน-วัน)</p>
+            </div>
+            <div class="text-right text-[11px] text-slate-500">
+              <p class="font-bold text-slate-700">Executive Monthly Summary</p>
+              <p>พิมพ์เมื่อ: ${printDateStr}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2.5">
+            <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-3">
+              <p class="text-[11px] font-bold text-emerald-800">รวมชั่วโมง OT ทั้งเดือน</p>
+              <p class="text-2xl font-extrabold text-emerald-900 mt-0.5">${fmt(grandTot)} <span class="text-xs font-bold">ชม.</span></p>
+              <p class="text-[10px] text-emerald-700 mt-0.5">1.5x: ${fmt(rateTot["1.5x"])} | 2x: ${fmt(rateTot["2.0x"])} | 3x: ${fmt(rateTot["3.0x"])}</p>
+            </div>
+            <div class="rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <p class="text-[11px] font-bold text-amber-800">รายวัน งวดที่ 1</p>
+              <p class="text-2xl font-extrabold text-amber-900 mt-0.5">${fmt(totD1)} <span class="text-xs font-bold">ชม.</span></p>
+              <p class="text-[10px] text-amber-700 mt-0.5">ตัดวิก 26 – 10</p>
+            </div>
+            <div class="rounded-xl border border-sky-300 bg-sky-50 p-3">
+              <p class="text-[11px] font-bold text-sky-800">รายวัน งวดที่ 2</p>
+              <p class="text-2xl font-extrabold text-sky-900 mt-0.5">${fmt(totD2)} <span class="text-xs font-bold">ชม.</span></p>
+              <p class="text-[10px] text-sky-700 mt-0.5">ตัดวิก 11 – 25</p>
+            </div>
+            <div class="rounded-xl border border-violet-300 bg-violet-50 p-3">
+              <p class="text-[11px] font-bold text-violet-800">พนักงานรายเดือน</p>
+              <p class="text-2xl font-extrabold text-violet-900 mt-0.5">${fmt(totMon)} <span class="text-xs font-bold">ชม.</span></p>
+              <p class="text-[10px] text-violet-700 mt-0.5">ตัดวิก 26 – 25</p>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/50">
+            <h2 class="text-xs font-extrabold text-slate-800 mb-2.5">กราฟเปรียบเทียบชั่วโมง OT แยกตามแผนก (เดือน ${monthTitle})</h2>
+            <div class="space-y-1.5">
+              ${deptRows.map((d, idx) => {
+                const pct = grandTot > 0 ? Math.round((d.total / grandTot) * 1000) / 10 : 0;
+                const barW = Math.round((d.total / maxDeptHrs) * 100);
+                return `
+                  <div class="flex items-center gap-2 text-[11px]">
+                    <div class="w-36 font-bold text-slate-700 truncate">${d.dept}</div>
+                    <div class="flex-1 bg-slate-200/80 rounded-full h-3.5 overflow-hidden">
+                      <div style="width:${barW}%; background:${barColors[idx % barColors.length]};" class="h-full rounded-full"></div>
+                    </div>
+                    <div class="w-28 text-right font-bold text-slate-900 whitespace-nowrap">${fmt(d.total)} ชม. <span class="text-slate-500 font-normal">(${pct}%)</span></div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-xs font-extrabold text-slate-800 mb-1.5">ตารางสรุปชั่วโมง OT แยกตามแผนกและประเภทพนักงาน</h2>
+            <table class="w-full border-collapse text-xs border border-slate-300">
+              <thead>
+                <tr class="bg-slate-900 text-white">
+                  <th class="py-2 px-2.5 text-left border border-slate-700">แผนก</th>
+                  <th class="py-2 px-2 text-center border border-slate-700">รายวัน งวด 1 (ชม.)</th>
+                  <th class="py-2 px-2 text-center border border-slate-700">รายวัน งวด 2 (ชม.)</th>
+                  <th class="py-2 px-2 text-center border border-slate-700">รายเดือน (ชม.)</th>
+                  <th class="py-2 px-2.5 text-right border border-slate-700">รวมทั้งหมด (ชม.)</th>
+                  <th class="py-2 px-2 text-right border border-slate-700">สัดส่วน</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${deptRows.map(d => {
+                  const pct = grandTot > 0 ? (Math.round((d.total / grandTot) * 1000) / 10) + "%" : "0%";
+                  return `
+                    <tr class="border-b border-slate-200">
+                      <td class="py-1.5 px-2.5 font-bold text-slate-800 border-r border-slate-200">${d.dept}</td>
+                      <td class="py-1.5 px-2 text-center border-r border-slate-200">${d.daily1 ? fmt(d.daily1) : "-"}</td>
+                      <td class="py-1.5 px-2 text-center border-r border-slate-200">${d.daily2 ? fmt(d.daily2) : "-"}</td>
+                      <td class="py-1.5 px-2 text-center border-r border-slate-200">${d.monthly ? fmt(d.monthly) : "-"}</td>
+                      <td class="py-1.5 px-2.5 text-right font-extrabold text-emerald-800 border-r border-slate-200">${fmt(d.total)}</td>
+                      <td class="py-1.5 px-2 text-right text-slate-600">${pct}</td>
+                    </tr>
+                  `;
+                }).join("")}
+                <tr class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-400">
+                  <td class="py-2 px-2.5 border-r border-slate-300">รวมทุกแผนก</td>
+                  <td class="py-2 px-2 text-center border-r border-slate-300">${fmt(totD1)}</td>
+                  <td class="py-2 px-2 text-center border-r border-slate-300">${fmt(totD2)}</td>
+                  <td class="py-2 px-2 text-center border-r border-slate-300">${fmt(totMon)}</td>
+                  <td class="py-2 px-2.5 text-right text-emerald-800 border-r border-slate-300">${fmt(grandTot)} ชม.</td>
+                  <td class="py-2 px-2 text-right">100%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="rounded-xl border border-fuchsia-200 bg-fuchsia-50/40 p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <h2 class="text-xs font-extrabold text-fuchsia-900">สรุปค่าห้องสีประจำเดือน ${monthTitle}</h2>
+              <span class="text-xs font-extrabold text-fuchsia-800">รวม ${paintDayTot + paintOtTot} งาน (กะปกติ ${paintDayTot} งาน • ช่วงโอที ${paintOtTot} งาน)</span>
+            </div>
+            ${paintByEmp.size ? `
+              <div class="grid grid-cols-3 gap-2 text-[11px]">
+                ${Array.from(paintByEmp.values()).map(p => `
+                  <div class="bg-white rounded-lg border border-fuchsia-200 px-2.5 py-1.5 flex items-center justify-between">
+                    <span class="font-bold text-slate-800 truncate">${p.empId} ${p.name}</span>
+                    <span class="font-extrabold text-fuchsia-700 ml-1 whitespace-nowrap">${p.day + p.ot} งาน</span>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<p class="text-[11px] text-slate-500">ไม่มีรายการค่าห้องสีในเดือนนี้</p>`}
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-3 text-center text-xs">
+            <div class="border border-slate-300 rounded-lg p-3">
+              <div class="h-8"></div>
+              <div class="border-t border-dotted border-slate-500 pt-1 font-bold text-slate-700">จัดทำโดย (ฝ่ายบุคคล HR)</div>
+              <p class="text-[10px] text-slate-400">วันที่ ......../......../........</p>
+            </div>
+            <div class="border border-slate-300 rounded-lg p-3">
+              <div class="h-8"></div>
+              <div class="border-t border-dotted border-slate-500 pt-1 font-bold text-slate-700">ตรวจสอบโดย (ผู้จัดการฝ่าย)</div>
+              <p class="text-[10px] text-slate-400">วันที่ ......../......../........</p>
+            </div>
+            <div class="border border-slate-300 rounded-lg p-3">
+              <div class="h-8"></div>
+              <div class="border-t border-dotted border-slate-500 pt-1 font-bold text-slate-700">อนุมัติโดย (ผู้บริหาร)</div>
+              <p class="text-[10px] text-slate-400">วันที่ ......../......../........</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById("modal-official-print");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+
     function openOfficialPrintModal(sheet) {
+      const pmTitle = document.getElementById("print-modal-title");
+      if (pmTitle) pmTitle.textContent = "ตัวอย่างแบบฟอร์มทางการ (NANO MIRROR INDUSTRY CO., LTD.)";
       const area = document.getElementById("print-area");
       const [y, m, d] = (sheet.date || "2026-12-04").split("-").map(Number);
       const activeRows = sheet.rows.filter(r => r.doOT);
@@ -3442,7 +3782,7 @@
       document.getElementById("btn-download-deploy-html").addEventListener("click", () => {
         const url = document.getElementById("input-gas-url").value.trim() || state.gasUrl;
         // Close all modals & clear toasts BEFORE snapshotting outerHTML so downloaded index.html opens clean!
-        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room"].forEach(mid => {
+        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room", "modal-sig-status"].forEach(mid => {
           const el = document.getElementById(mid);
           if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
         });
@@ -3885,6 +4225,36 @@
           renderMonthlyAllDeptSummary();
         });
       }
+      const btnPrintMonthlyExec = document.getElementById("btn-print-monthly-exec");
+      if (btnPrintMonthlyExec) {
+        btnPrintMonthlyExec.addEventListener("click", openMonthlyExecutivePrintModal);
+      }
+      const closeSigStatus = () => {
+        const m = document.getElementById("modal-sig-status");
+        if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+      };
+      const btnCloseSigTop = document.getElementById("btn-close-sig-status");
+      const btnCloseSigBot = document.getElementById("btn-close-sig-status-bot");
+      if (btnCloseSigTop) btnCloseSigTop.addEventListener("click", closeSigStatus);
+      if (btnCloseSigBot) btnCloseSigBot.addEventListener("click", closeSigStatus);
+      const btnCopyUnsigned = document.getElementById("btn-copy-unsigned-line");
+      if (btnCopyUnsigned) {
+        btnCopyUnsigned.addEventListener("click", async () => {
+          if (!lastSigStatusCopyText) return;
+          try {
+            await navigator.clipboard.writeText(lastSigStatusCopyText);
+            showToast("คัดลอกรายชื่อคนยังไม่เซ็นต์แล้ว! นำไปวางส่งในกลุ่ม LINE ได้เลย", "success");
+          } catch (err) {
+            const ta = document.createElement("textarea");
+            ta.value = lastSigStatusCopyText;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            showToast("คัดลอกรายชื่อคนยังไม่เซ็นต์แล้ว! นำไปวางส่งในกลุ่ม LINE ได้เลย", "success");
+          }
+        });
+      }
       document.getElementById("filter-emp").addEventListener("change", () => {
         if (document.getElementById("filter-emp").value !== "ALL" && state.summarySubTab === "sheets") {
           state.summarySubTab = "daily";
@@ -4211,6 +4581,12 @@
             }
             renderAll();
           }
+          return;
+        }
+        const sigStatusBtn = e.target.closest(".btn-view-sig-status");
+        if (sigStatusBtn) {
+          const found = state.sheets.find(s => s.sheetId === sigStatusBtn.dataset.sheetId);
+          if (found) openSigStatusModal(found);
           return;
         }
         const printBtn = e.target.closest(".btn-print-sheet");
@@ -4696,7 +5072,7 @@
       }
       renderAll();
     });
-    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room"].forEach(mid => {
+    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room", "modal-sig-status"].forEach(mid => {
       const el = document.getElementById(mid);
       if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
     });
