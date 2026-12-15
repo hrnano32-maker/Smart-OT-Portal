@@ -449,6 +449,29 @@
         </div>
       </div>
 
+      <!-- Overdue Unsigned OT Alert Banner (Auto-shows when past OT date & unsigned) -->
+      <div id="overdue-unsigned-alert-box" class="hidden rounded-2xl border-2 border-rose-300 bg-rose-50/90 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-start gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 id="overdue-alert-title" class="text-sm font-extrabold text-rose-900">แจ้งเตือนเลยกำหนดวันทำโอที — ยังไม่ได้เซ็นต์ชื่อ</h3>
+              <p class="text-xs text-rose-700 mt-0.5">รายชื่อพนักงานที่ทำโอทีผ่านวันไปแล้ว แต่ยังไม่ได้ลงลายเซ็นต์รับทราบ</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-copy-all-overdue-line" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>คัดลอกรายชื่อทั้งหมดส่ง LINE</span>
+            </button>
+            <button id="btn-toggle-overdue-list" type="button" class="px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-100 text-rose-800 text-xs font-bold transition">ย่อ / ขยาย</button>
+          </div>
+        </div>
+        <div id="overdue-unsigned-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+      </div>
+
       <!-- Summary Mode Switcher -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
@@ -457,6 +480,7 @@
             <button id="btn-subtab-emp" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">สรุปรายงวด (รายบุคคล)</button>
             <button id="btn-subtab-daily" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">สรุปรายวัน (เจาะรายคน)</button>
             <button id="btn-subtab-paint" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">สรุปค่าห้องสี</button>
+            <button id="btn-subtab-sigstats" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">สถิติการเซ็นต์ชื่อ</button>
           </div>
           <span class="text-xs text-slate-500">สลับเป็นโหมด HR Admin ด้านบน เพื่อปลดล็อกแก้ไขหรือกดอนุมัติ</span>
         </div>
@@ -543,6 +567,58 @@
             </thead>
             <tbody id="summary-paint-body" class="divide-y divide-slate-100"></tbody>
           </table>
+        </div>
+
+        <!-- Subtab E: Signing Discipline & Overdue Statistics -->
+        <div id="subtab-sigstats-container" class="hidden">
+          <div class="p-4 border-b border-slate-200 bg-rose-50/40 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-slate-900">สถิติการเซ็นต์รับทราบ OT รายบุคคล (ประจำงวด/แผนกที่เลือก)</h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">เก็บสถิติอัตโนมัติทั้งการเซ็นต์ตรงวัน, เซ็นต์ช้าเกินวันทำโอที และค้างเซ็นต์เลยกำหนด</p>
+              </div>
+              <button id="btn-export-sigstats-csv" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export CSV สถิติการเซ็นต์</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-white rounded-xl border border-emerald-200 p-3">
+                <p class="text-[11px] font-bold text-emerald-700">อัตราเซ็นต์ตรงเวลา</p>
+                <p id="sigstat-kpi-rate" class="text-xl font-extrabold text-emerald-800 mt-0.5">0%</p>
+              </div>
+              <div class="bg-white rounded-xl border border-sky-200 p-3">
+                <p class="text-[11px] font-bold text-sky-700">เซ็นต์ตรงวัน</p>
+                <p id="sigstat-kpi-ontime" class="text-xl font-extrabold text-sky-800 mt-0.5">0 ครั้ง</p>
+              </div>
+              <div class="bg-white rounded-xl border border-amber-200 p-3">
+                <p class="text-[11px] font-bold text-amber-700">เซ็นต์ช้าเกินวัน</p>
+                <p id="sigstat-kpi-late" class="text-xl font-extrabold text-amber-800 mt-0.5">0 ครั้ง</p>
+              </div>
+              <div class="bg-white rounded-xl border border-rose-200 p-3">
+                <p class="text-[11px] font-bold text-rose-700">ค้างเซ็นต์ (เลยกำหนด)</p>
+                <p id="sigstat-kpi-overdue" class="text-xl font-extrabold text-rose-800 mt-0.5">0 ครั้ง</p>
+              </div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-4">รหัสพนักงาน</th>
+                  <th class="py-3 px-4">ชื่อ-สกุล</th>
+                  <th class="py-3 px-4">แผนก</th>
+                  <th class="py-3 px-4 text-center">ทำ OT (ครั้ง)</th>
+                  <th class="py-3 px-4 text-center text-emerald-700">ตรงเวลา</th>
+                  <th class="py-3 px-4 text-center text-amber-700">เซ็นต์ช้าเกินวัน</th>
+                  <th class="py-3 px-4 text-center text-rose-700">ค้างเซ็นต์เลยกำหนด</th>
+                  <th class="py-3 px-4 text-center text-rose-800">รวมเลยกำหนด</th>
+                  <th class="py-3 px-4 text-center">วินัยการเซ็นต์</th>
+                </tr>
+              </thead>
+              <tbody id="summary-sigstats-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -2473,7 +2549,8 @@
         { key: "sheets", btn: "btn-subtab-sheets", box: "subtab-sheets-container" },
         { key: "emp", btn: "btn-subtab-emp", box: "subtab-emp-container" },
         { key: "daily", btn: "btn-subtab-daily", box: "subtab-daily-container" },
-        { key: "paint", btn: "btn-subtab-paint", box: "subtab-paint-container" }
+        { key: "paint", btn: "btn-subtab-paint", box: "subtab-paint-container" },
+        { key: "sigstats", btn: "btn-subtab-sigstats", box: "subtab-sigstats-container" }
       ];
       subtabs.forEach(st => {
         const b = document.getElementById(st.btn);
@@ -2487,6 +2564,177 @@
         }
       });
 
+      // Helper: convert ISO timestamp to local YYYY-MM-DD
+      const toLocalIsoDate = (ts) => {
+        if (!ts) return "";
+        const dt = new Date(ts);
+        if (isNaN(dt.getTime())) return "";
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      };
+
+      // Overdue Unsigned OT Alert & Signing Discipline Statistics
+      const nowLocal = new Date();
+      const todayLocalIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")}`;
+      const todayMidnightMs = new Date(todayLocalIso + "T00:00:00").getTime();
+
+      const sigStatMap = new Map();
+      let kpiOnTime = 0, kpiLate = 0, kpiOverdue = 0, kpiPendingToday = 0;
+      matchedSheets.forEach(({ sheet: s, activeRows }) => {
+        activeRows.forEach(r => {
+          const eid = String(r.id);
+          if (!sigStatMap.has(eid)) {
+            sigStatMap.set(eid, {
+              id: eid,
+              name: r.name,
+              dept: r.homeDept || s.dept,
+              total: 0,
+              onTime: 0,
+              late: 0,
+              overdue: 0,
+              pendingToday: 0
+            });
+          }
+          const st = sigStatMap.get(eid);
+          st.total += 1;
+          const signed = isEmployeeRowSigned(r.id, s.date, r.sigDataUrl);
+          if (signed) {
+            const sigRec = state.mobileSignatures && state.mobileSignatures[`${s.date}|${r.id}`];
+            const signedIso = toLocalIsoDate(sigRec && sigRec.signedAt);
+            if (signedIso && s.date && signedIso > s.date) {
+              st.late += 1;
+              kpiLate += 1;
+            } else {
+              st.onTime += 1;
+              kpiOnTime += 1;
+            }
+          } else if (s.date && s.date < todayLocalIso) {
+            st.overdue += 1;
+            kpiOverdue += 1;
+          } else {
+            st.pendingToday += 1;
+            kpiPendingToday += 1;
+          }
+        });
+      });
+
+      const sigStatList = Array.from(sigStatMap.values()).sort((a, b) => {
+        const aBad = a.overdue + a.late;
+        const bBad = b.overdue + b.late;
+        if (bBad !== aBad) return bBad - aBad;
+        if (b.overdue !== a.overdue) return b.overdue - a.overdue;
+        return b.total - a.total;
+      });
+      window.__lastSigStatRows = sigStatList;
+
+      const evaluatedTotal = kpiOnTime + kpiLate + kpiOverdue;
+      const onTimePct = evaluatedTotal > 0 ? Math.round((kpiOnTime / evaluatedTotal) * 1000) / 10 : 100;
+      const elRate = document.getElementById("sigstat-kpi-rate");
+      const elOn = document.getElementById("sigstat-kpi-ontime");
+      const elLate = document.getElementById("sigstat-kpi-late");
+      const elOv = document.getElementById("sigstat-kpi-overdue");
+      if (elRate) elRate.textContent = `${onTimePct}%`;
+      if (elOn) elOn.textContent = `${kpiOnTime} ครั้ง`;
+      if (elLate) elLate.textContent = `${kpiLate} ครั้ง`;
+      if (elOv) elOv.textContent = `${kpiOverdue} ครั้ง`;
+
+      const sigStatsBody = document.getElementById("summary-sigstats-body");
+      if (sigStatsBody) {
+        if (!sigStatList.length) {
+          sigStatsBody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลสถิติการเซ็นต์ชื่อตามเงื่อนไขที่เลือก</td></tr>`;
+        } else {
+          sigStatsBody.innerHTML = sigStatList.map(st => {
+            const badTotal = st.overdue + st.late;
+            const evalCnt = st.onTime + st.late + st.overdue;
+            const pct = evalCnt > 0 ? Math.round((st.onTime / evalCnt) * 100) : 100;
+            const pctBadge = pct >= 90
+              ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${pct}%</span>`
+              : pct >= 70
+                ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${pct}%</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">${pct}%</span>`;
+            return `
+              <tr class="hover:bg-slate-50 ${badTotal > 0 ? "bg-rose-50/20" : ""}">
+                <td class="py-2.5 px-4 font-mono text-xs font-bold text-slate-700">${st.id}</td>
+                <td class="py-2.5 px-4 font-semibold text-slate-900">${st.name}</td>
+                <td class="py-2.5 px-4 text-xs text-slate-600">${st.dept}</td>
+                <td class="py-2.5 px-4 text-center font-semibold text-slate-700">${st.total}</td>
+                <td class="py-2.5 px-4 text-center font-bold text-emerald-700">${st.onTime}</td>
+                <td class="py-2.5 px-4 text-center font-bold ${st.late ? "text-amber-700" : "text-slate-300"}">${st.late || "-"}</td>
+                <td class="py-2.5 px-4 text-center font-bold ${st.overdue ? "text-rose-600" : "text-slate-300"}">${st.overdue || "-"}</td>
+                <td class="py-2.5 px-4 text-center font-extrabold ${badTotal ? "text-rose-700" : "text-slate-300"}">${badTotal ? badTotal + " ครั้ง" : "0"}</td>
+                <td class="py-2.5 px-4 text-center">${pctBadge}</td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+      const overdueItems = [];
+      matchedSheets.forEach(({ sheet: s, activeRows }) => {
+        if (!s.date || s.date >= todayLocalIso) return;
+        const sheetMs = new Date(s.date + "T00:00:00").getTime();
+        const daysLate = Math.max(1, Math.round((todayMidnightMs - sheetMs) / 86400000));
+        activeRows.forEach(r => {
+          if (!isEmployeeRowSigned(r.id, s.date, r.sigDataUrl)) {
+            overdueItems.push({
+              sheetId: s.sheetId,
+              date: s.date,
+              daysLate,
+              dept: s.dept,
+              empId: r.id,
+              name: r.name,
+              start: r.start,
+              end: r.end,
+              hours: r.hours
+            });
+          }
+        });
+      });
+
+      const overdueBox = document.getElementById("overdue-unsigned-alert-box");
+      const overdueTitle = document.getElementById("overdue-alert-title");
+      const overdueListEl = document.getElementById("overdue-unsigned-list");
+      if (overdueBox && overdueListEl) {
+        if (!overdueItems.length) {
+          overdueBox.classList.add("hidden");
+          window.__lastOverdueLineText = "";
+        } else {
+          overdueBox.classList.remove("hidden");
+          const uniqueEmps = new Set(overdueItems.map(x => String(x.empId))).size;
+          if (overdueTitle) {
+            overdueTitle.textContent = `แจ้งเตือนเลยกำหนดวันทำโอที — ยังไม่ได้เซ็นต์ชื่อ ${overdueItems.length} รายการ (${uniqueEmps} คน)`;
+          }
+          overdueListEl.innerHTML = overdueItems.map(item => `
+            <div class="bg-white rounded-xl border border-rose-200 px-3 py-2 flex items-center justify-between gap-2 shadow-2xs">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="font-mono text-[11px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${item.empId}</span>
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${item.name}</span>
+                </div>
+                <p class="text-[11px] text-slate-600 mt-0.5 truncate">${item.dept} • ${item.start}–${item.end} (${item.hours} ชม.)</p>
+                <p class="text-[10px] font-bold text-rose-600 mt-0.5">วันที่ ${formatThaiDate(item.date)} • เลยกำหนด ${item.daysLate} วัน${(() => { const st = sigStatMap.get(String(item.empId)); const totBad = st ? (st.overdue + st.late) : 0; return totBad > 1 ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">สะสม ${totBad} ครั้ง</span>` : ""; })()}</p>
+              </div>
+              <button type="button" data-sheet-id="${item.sheetId}" class="btn-open-overdue-sheet px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold shrink-0">เปิดใบ</button>
+            </div>
+          `).join("");
+
+          // Build clean LINE message grouped by date + dept
+          const grouped = new Map();
+          overdueItems.forEach(item => {
+            const gKey = `${item.date}|${item.dept}`;
+            if (!grouped.has(gKey)) grouped.set(gKey, { date: item.date, dept: item.dept, daysLate: item.daysLate, list: [] });
+            grouped.get(gKey).list.push(item);
+          });
+          const msgLines = [`⚠️ แจ้งเตือนเลยกำหนดวันทำโอที (ยังไม่ได้เซ็นต์ชื่อ ${overdueItems.length} รายการ)`];
+          grouped.forEach(g => {
+            msgLines.push(`\n📌 แผนก ${g.dept} — วันที่ ${formatThaiDate(g.date)} (เลยกำหนด ${g.daysLate} วัน)`);
+            g.list.forEach((it, idx) => {
+              msgLines.push(`  ${idx + 1}. ${it.empId} ${it.name} (${it.start}-${it.end} / ${it.hours} ชม.)`);
+            });
+          });
+          msgLines.push(`\nกรุณากดเซ็นต์ชื่อย้อนหลังทันทีที่: ${buildEmployeeSignUrl()}`);
+          window.__lastOverdueLineText = msgLines.join("\n");
+        }
+      }
+
       // Subtab A: Daily Sheets
       const sheetsBody = document.getElementById("summary-sheets-body");
       if (!matchedSheets.length) {
@@ -2497,9 +2745,12 @@
           const signedCnt = activeRows.filter(r => isEmployeeRowSigned(r.id, s.date, r.sigDataUrl)).length;
           const totalCnt = activeRows.length;
           let sigBadgeHtml = `<span class="text-xs text-slate-400">—</span>`;
+          const isOverdueSheet = Boolean(s.date && s.date < todayLocalIso && signedCnt < totalCnt);
           if (totalCnt > 0) {
             if (signedCnt === totalCnt) {
               sigBadgeHtml = `<button type="button" data-sheet-id="${s.sheetId}" class="btn-view-sig-status inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer" title="เซ็นต์ครบทุกคนแล้ว (คลิกดูรายชื่อ)">✓ ครบ ${signedCnt}/${totalCnt}</button>`;
+            } else if (isOverdueSheet) {
+              sigBadgeHtml = `<button type="button" data-sheet-id="${s.sheetId}" class="btn-view-sig-status inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-300 hover:bg-rose-200 transition cursor-pointer" title="เลยกำหนดวันทำโอทีแล้ว! คลิกดูรายชื่อคนที่ยังไม่เซ็นต์">⚠️ เลยกำหนด (${signedCnt}/${totalCnt})</button>`;
             } else if (signedCnt === 0) {
               sigBadgeHtml = `<button type="button" data-sheet-id="${s.sheetId}" class="btn-view-sig-status inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 transition cursor-pointer" title="คลิกดูรายชื่อพนักงานที่ยังไม่เซ็นต์">ยังไม่เซ็นต์ 0/${totalCnt}</button>`;
             } else {
@@ -4237,6 +4488,46 @@
       const btnCloseSigBot = document.getElementById("btn-close-sig-status-bot");
       if (btnCloseSigTop) btnCloseSigTop.addEventListener("click", closeSigStatus);
       if (btnCloseSigBot) btnCloseSigBot.addEventListener("click", closeSigStatus);
+      const btnCopyAllOverdue = document.getElementById("btn-copy-all-overdue-line");
+      if (btnCopyAllOverdue) {
+        btnCopyAllOverdue.addEventListener("click", async () => {
+          const txt = window.__lastOverdueLineText || "";
+          if (!txt) return;
+          try {
+            await navigator.clipboard.writeText(txt);
+            showToast("คัดลอกรายชื่อคนเลยกำหนดทั้งหมดแล้ว! นำไปวางส่ง LINE ได้เลย", "success");
+          } catch (err) {
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            showToast("คัดลอกรายชื่อคนเลยกำหนดทั้งหมดแล้ว! นำไปวางส่ง LINE ได้เลย", "success");
+          }
+        });
+      }
+      const btnToggleOverdue = document.getElementById("btn-toggle-overdue-list");
+      if (btnToggleOverdue) {
+        btnToggleOverdue.addEventListener("click", () => {
+          const listEl = document.getElementById("overdue-unsigned-list");
+          if (listEl) listEl.classList.toggle("hidden");
+        });
+      }
+      const overdueListBox = document.getElementById("overdue-unsigned-list");
+      if (overdueListBox) {
+        overdueListBox.addEventListener("click", (e) => {
+          const openBtn = e.target.closest(".btn-open-overdue-sheet");
+          if (!openBtn) return;
+          const found = state.sheets.find(s => s.sheetId === openBtn.dataset.sheetId);
+          if (found) {
+            state.currentDraft = JSON.parse(JSON.stringify(found));
+            state.hrUnlockedSheetId = state.role === "hr" ? found.sheetId : null;
+            state.activeTab = "create";
+            renderAll();
+          }
+        });
+      }
       const btnCopyUnsigned = document.getElementById("btn-copy-unsigned-line");
       if (btnCopyUnsigned) {
         btnCopyUnsigned.addEventListener("click", async () => {
@@ -4273,6 +4564,27 @@
         state.summarySubTab = "daily";
         renderSummaryView();
       });
+      const btnSubSigStats = document.getElementById("btn-subtab-sigstats");
+      if (btnSubSigStats) btnSubSigStats.addEventListener("click", () => { state.summarySubTab = "sigstats"; renderSummaryView(); });
+      const btnExportSigCsv = document.getElementById("btn-export-sigstats-csv");
+      if (btnExportSigCsv) {
+        btnExportSigCsv.addEventListener("click", () => {
+          const list = window.__lastSigStatRows || [];
+          if (!list.length) {
+            showToast("ไม่มีข้อมูลสถิติสำหรับส่งออก", "warning");
+            return;
+          }
+          const rows = [["รหัสพนักงาน", "ชื่อ-สกุล", "แผนก", "ทำ OT (ครั้ง)", "เซ็นต์ตรงวัน", "เซ็นต์ช้าเกินวัน", "ค้างเซ็นต์เลยกำหนด", "รวมเลยกำหนด (ครั้ง)", "วินัยการเซ็นต์ (%)"]];
+          list.forEach(st => {
+            const bad = st.overdue + st.late;
+            const ev = st.onTime + st.late + st.overdue;
+            const pct = ev > 0 ? Math.round((st.onTime / ev) * 100) : 100;
+            rows.push([st.id, st.name, st.dept, st.total, st.onTime, st.late, st.overdue, bad, pct + "%"]);
+          });
+          const selP = (document.getElementById("filter-period") && document.getElementById("filter-period").value) || "ALL";
+          downloadCSV(rows, `NANO_OT_SignStats_${selP}.csv`);
+        });
+      }
       document.getElementById("btn-subtab-paint").addEventListener("click", () => {
         state.summarySubTab = "paint";
         renderSummaryView();
