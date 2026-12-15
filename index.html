@@ -137,6 +137,32 @@
 
     <!-- ==================== VIEW 1: CREATE OT FORM ==================== -->
     <section id="view-create" class="space-y-5">
+      <!-- Department Previous Overdue Unsigned OT Gate (Blocks new OT until signed) -->
+      <div id="create-dept-overdue-gate" class="hidden rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <i data-lucide="shield-alert" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 id="create-overdue-title" class="text-sm font-extrabold text-rose-900">ไม่สามารถสร้างใบโอทีใหม่ได้ — มีพนักงานค้างเซ็นต์ใบโอทีก่อนหน้า</h3>
+              <p id="create-overdue-sub" class="text-xs text-rose-700 mt-0.5">กรุณาให้พนักงานด้านล่างเซ็นต์รับทราบใบโอทีก่อนหน้าให้ครบทุกคนก่อน แล้วกด "รีเฟรชเช็กลายเซ็นต์" เพื่อปลดล็อก</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-create-overdue-copy" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>คัดลอกรายชื่อส่ง LINE</span>
+            </button>
+            <button id="btn-create-overdue-refresh" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>รีเฟรชเช็กลายเซ็นต์</span>
+            </button>
+          </div>
+        </div>
+        <div id="create-overdue-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1"></div>
+      </div>
+
       <!-- Status / Lock Banner -->
       <div id="form-lock-banner" class="hidden rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -1094,6 +1120,40 @@
   </div>
 
 
+  <!-- ==================== MODAL: DEPT OVERDUE UNSIGNED BLOCK POPUP ==================== -->
+  <div id="modal-dept-overdue-block" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border-2 border-rose-300 max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-rose-200 bg-rose-50 flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="modal-dept-overdue-title" class="text-sm font-extrabold text-rose-900">ยังสร้างใบโอทีใหม่ไม่ได้!</h3>
+            <p id="modal-dept-overdue-sub" class="text-xs text-rose-700 mt-0.5"></p>
+          </div>
+        </div>
+        <button id="btn-close-dept-overdue-modal" type="button" class="p-1.5 text-rose-400 hover:text-rose-700 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-dept-overdue-body" class="p-4 overflow-y-auto space-y-2.5"></div>
+      <div class="p-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-modal-overdue-copy" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>คัดลอกรายชื่อส่ง LINE</span>
+          </button>
+          <button id="btn-modal-overdue-refresh" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>รีเฟรชเช็กใหม่</span>
+          </button>
+        </div>
+        <button id="btn-close-dept-overdue-bot" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold">รับทราบ</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: SHEET SIGNATURE STATUS (UNSIGNED LIST) ==================== -->
   <div id="modal-sig-status" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
@@ -1500,12 +1560,96 @@
       return Boolean(imgData && String(imgData).startsWith("data:image/"));
     }
 
+    function getLocalTodayIso() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function getDeptOverdueUnsigned(dept) {
+      if (!dept) return { list: [], lineText: "" };
+      const todayIso = getLocalTodayIso();
+      const todayMs = new Date(todayIso + "T00:00:00").getTime();
+      const list = [];
+      (state.sheets || []).forEach(s => {
+        if (!s || s.dept !== dept || !s.date || s.date >= todayIso) return;
+        const sheetMs = new Date(s.date + "T00:00:00").getTime();
+        const daysLate = Math.max(1, Math.round((todayMs - sheetMs) / 86400000));
+        (s.rows || []).forEach(r => {
+          if (!r.doOT) return;
+          if (!isEmployeeRowSigned(r.id, s.date, r.sigDataUrl)) {
+            list.push({
+              sheetId: s.sheetId,
+              date: s.date,
+              daysLate,
+              dept: s.dept,
+              empId: r.id,
+              name: r.name,
+              start: r.start,
+              end: r.end,
+              hours: r.hours
+            });
+          }
+        });
+      });
+      list.sort((a, b) => b.date.localeCompare(a.date));
+      let lineText = "";
+      if (list.length) {
+        const lines = [
+          `🚫 แจ้งเตือนด่วน แผนก ${dept} — ยังไม่สามารถสร้างใบโอทีใหม่ได้`,
+          `มีพนักงานค้างเซ็นต์ใบโอทีก่อนหน้า ${list.length} รายการ:`,
+          ...list.map((it, i) => `${i + 1}. ${it.empId} ${it.name} — วันที่ ${formatThaiDate(it.date)} (เลยกำหนด ${it.daysLate} วัน / ${it.hours} ชม.)`),
+          `กรุณากดเซ็นต์ชื่อทันทีที่: ${buildEmployeeSignUrl()}`
+        ];
+        lineText = lines.join("\n");
+      }
+      return { list, lineText };
+    }
+
+    let lastPoppedDeptOverdueKey = "";
+    let lastCreateOverdueLineText = "";
+
+    function openDeptOverdueBlockModal(dept, info) {
+      if (!info || !info.list.length) return;
+      lastCreateOverdueLineText = info.lineText;
+      const uniqueCnt = new Set(info.list.map(x => String(x.empId))).size;
+      document.getElementById("modal-dept-overdue-title").textContent = `แผนก ${dept} — ยังสร้างใบโอทีใหม่ไม่ได้!`;
+      document.getElementById("modal-dept-overdue-sub").textContent = `มีพนักงานค้างเซ็นต์ใบโอทีก่อนหน้า ${info.list.length} รายการ (${uniqueCnt} คน) กรุณาให้เซ็นต์ให้ครบก่อน`;
+      document.getElementById("modal-dept-overdue-body").innerHTML = `
+        <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 font-semibold">
+          ระบบล็อกการสร้างใบโอทีใหม่ของแผนก <strong>${dept}</strong> ชั่วคราว จนกว่าพนักงานด้านล่างจะลงลายเซ็นต์รับทราบครบทุกคน
+        </div>
+        <div class="divide-y divide-rose-100 rounded-xl border border-rose-200 bg-white">
+          ${info.list.map((it, i) => `
+            <div class="px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div>
+                  <span class="font-bold text-rose-700 mr-1">${i + 1}.</span>
+                  <span class="font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${it.empId}</span>
+                  <span class="font-bold text-slate-900 ml-1">${it.name}</span>
+                </div>
+                <p class="text-[11px] text-rose-600 font-semibold mt-0.5">วันที่ ${formatThaiDate(it.date)} • เลยกำหนด ${it.daysLate} วัน (${it.start}–${it.end} / ${it.hours} ชม.)</p>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      const m = document.getElementById("modal-dept-overdue-block");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+
     function isRowLockedForUser(sheetObj, row) {
       if (!sheetObj || !row) return true;
       const signed = isEmployeeRowSigned(row.id, sheetObj.date, row.sigDataUrl);
       if (state.role === "hr") {
         if (sheetObj.status === "draft") return false;
         return state.hrUnlockedSheetId !== sheetObj.sheetId;
+      }
+      // Block creating a new OT draft if this department has unsigned previous OT sheets
+      if (sheetObj.status === "draft") {
+        const ov = getDeptOverdueUnsigned(sheetObj.dept);
+        if (ov.list.length > 0) return true;
       }
       // Supervisor: locked ONLY if this employee has already signed!
       if (signed) return true;
@@ -1955,13 +2099,53 @@
 
     function renderCreateView() {
       const d = state.currentDraft;
-      const locked = isCurrentSheetLocked();
+      const deptOverdue = d.status === "draft" ? getDeptOverdueUnsigned(d.dept) : { list: [], lineText: "" };
+      const isDeptBlockedNew = d.status === "draft" && state.role !== "hr" && deptOverdue.list.length > 0;
+      const locked = isCurrentSheetLocked() || isDeptBlockedNew;
+
+      // Render Create-Page Overdue Unsigned Gate Banner & Auto-Popup
+      const createGate = document.getElementById("create-dept-overdue-gate");
+      const createGateList = document.getElementById("create-overdue-list");
+      if (createGate && createGateList) {
+        if (d.status === "draft" && deptOverdue.list.length > 0) {
+          lastCreateOverdueLineText = deptOverdue.lineText;
+          createGate.classList.remove("hidden");
+          const uniqCnt = new Set(deptOverdue.list.map(x => String(x.empId))).size;
+          document.getElementById("create-overdue-title").textContent = state.role === "hr"
+            ? `แจ้งเตือนแผนก ${d.dept} — มีพนักงานค้างเซ็นต์ใบโอทีก่อนหน้า ${deptOverdue.list.length} รายการ (${uniqCnt} คน)`
+            : `🚫 ไม่สามารถสร้างใบโอทีใหม่ของแผนก ${d.dept} ได้ — ค้างเซ็นต์ใบก่อนหน้า ${deptOverdue.list.length} รายการ (${uniqCnt} คน)`;
+          document.getElementById("create-overdue-sub").textContent = state.role === "hr"
+            ? "หัวหน้าแผนกจะถูกบล็อกไม่ให้สร้างใบใหม่จนกว่าพนักงานด้านล่างจะเซ็นต์ครบ (โหมด HR Admin สามารถดำเนินการได้กรณีฉุกเฉิน)"
+            : "กรุณาให้พนักงานด้านล่างเซ็นต์รับทราบใบโอทีก่อนหน้าให้ครบทุกคนก่อน แล้วกด 'รีเฟรชเช็กลายเซ็นต์' เพื่อปลดล็อกสร้างใบใหม่";
+          createGateList.innerHTML = deptOverdue.list.map(it => `
+            <div class="bg-white rounded-xl border border-rose-200 px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="font-mono text-[11px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${it.empId}</span>
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${it.name}</span>
+                </div>
+                <p class="text-[10px] font-bold text-rose-600 mt-0.5">วันที่ ${formatThaiDate(it.date)} • เลยกำหนด ${it.daysLate} วัน (${it.hours} ชม.)</p>
+              </div>
+              <button type="button" data-sheet-id="${it.sheetId}" class="btn-open-create-overdue-sheet px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold shrink-0">ดูใบเดิม</button>
+            </div>
+          `).join("");
+
+          // Auto-popup immediately when viewing Create tab on a blocked department
+          const popKey = `${d.dept}|${deptOverdue.list.map(x => x.date + ":" + x.empId).join(",")}`;
+          if (state.activeTab === "create" && state.role !== "hr" && lastPoppedDeptOverdueKey !== popKey) {
+            lastPoppedDeptOverdueKey = popKey;
+            openDeptOverdueBlockModal(d.dept, deptOverdue);
+          }
+        } else {
+          createGate.classList.add("hidden");
+        }
+      }
 
       const deptSel = document.getElementById("input-dept");
       const allDepts = getAllDepartments();
       deptSel.innerHTML = allDepts.map(dep => `<option value="${dep.replace(/"/g, "&quot;")}">${dep}</option>`).join("");
       deptSel.value = d.dept;
-      deptSel.disabled = locked || d.status !== "draft";
+      deptSel.disabled = d.status !== "draft";
 
       const dateInput = document.getElementById("input-date");
       const cycleSel = document.getElementById("input-cycle-mode");
@@ -2016,8 +2200,15 @@
         btnSubmit.classList.remove("hidden");
         const btnHrBotDraft = document.getElementById("btn-hr-save-edits-bottom");
         if (btnHrBotDraft) btnHrBotDraft.classList.add("hidden");
-        btnSubmit.disabled = false;
-        btnSubmit.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>ส่งใบโอทีให้ HR (ล็อกการแก้ไข)</span>`;
+        if (isDeptBlockedNew) {
+          btnSubmit.disabled = false;
+          btnSubmit.className = "px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2";
+          btnSubmit.innerHTML = `<i data-lucide="lock" class="w-4 h-4"></i><span>สร้างใบใหม่ไม่ได้ (ค้างเซ็นต์ ${deptOverdue.list.length} รายการ — กดดูรายชื่อ)</span>`;
+        } else {
+          btnSubmit.disabled = false;
+          btnSubmit.className = "px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-2";
+          btnSubmit.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>ส่งใบโอทีให้ HR (ล็อกการแก้ไข)</span>`;
+        }
       } else {
         banner.classList.remove("hidden");
         if (d.status === "approved") {
@@ -4033,7 +4224,7 @@
       document.getElementById("btn-download-deploy-html").addEventListener("click", () => {
         const url = document.getElementById("input-gas-url").value.trim() || state.gasUrl;
         // Close all modals & clear toasts BEFORE snapshotting outerHTML so downloaded index.html opens clean!
-        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room", "modal-sig-status"].forEach(mid => {
+        ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room", "modal-sig-status", "modal-dept-overdue-block"].forEach(mid => {
           const el = document.getElementById(mid);
           if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
         });
@@ -4344,6 +4535,14 @@
       }
 
       document.getElementById("btn-submit-hr").addEventListener("click", () => {
+        if (state.currentDraft.status === "draft" && state.role !== "hr") {
+          const ovCheck = getDeptOverdueUnsigned(state.currentDraft.dept);
+          if (ovCheck.list.length > 0) {
+            openDeptOverdueBlockModal(state.currentDraft.dept, ovCheck);
+            showToast(`แผนก ${state.currentDraft.dept} ยังมีพนักงานค้างเซ็นต์ใบก่อนหน้า ${ovCheck.list.length} รายการ`, "error");
+            return;
+          }
+        }
         const activeRows = state.currentDraft.rows.filter(r => r.doOT);
         if (!activeRows.length) {
           showToast("กรุณาติ๊กเลือก 'ทำ OT' อย่างน้อย 1 คนก่อนส่งให้ HR", "warning");
@@ -4488,6 +4687,65 @@
       const btnCloseSigBot = document.getElementById("btn-close-sig-status-bot");
       if (btnCloseSigTop) btnCloseSigTop.addEventListener("click", closeSigStatus);
       if (btnCloseSigBot) btnCloseSigBot.addEventListener("click", closeSigStatus);
+      const copyCreateOverdueText = async () => {
+        const txt = lastCreateOverdueLineText || "";
+        if (!txt) return;
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("คัดลอกรายชื่อคนค้างเซ็นต์แล้ว! นำไปวางส่งในกลุ่ม LINE ได้เลย", "success");
+        } catch (err) {
+          const ta = document.createElement("textarea");
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          showToast("คัดลอกรายชื่อคนค้างเซ็นต์แล้ว! นำไปวางส่งในกลุ่ม LINE ได้เลย", "success");
+        }
+      };
+      const refreshOverdueCheck = async () => {
+        const m = document.getElementById("modal-dept-overdue-block");
+        if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+        lastPoppedDeptOverdueKey = "";
+        if (state.gasUrl) {
+          await cloudGet();
+        } else {
+          renderAll();
+        }
+        const ovNow = getDeptOverdueUnsigned(state.currentDraft.dept);
+        if (!ovNow.list.length) {
+          showToast(`แผนก ${state.currentDraft.dept} เซ็นต์ครบทุกคนแล้ว! ปลดล็อกสร้างใบโอทีใหม่เรียบร้อย`, "success");
+        }
+      };
+      const closeDeptBlockModal = () => {
+        const m = document.getElementById("modal-dept-overdue-block");
+        if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+      };
+      ["btn-create-overdue-copy", "btn-modal-overdue-copy"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", copyCreateOverdueText);
+      });
+      ["btn-create-overdue-refresh", "btn-modal-overdue-refresh"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", refreshOverdueCheck);
+      });
+      ["btn-close-dept-overdue-modal", "btn-close-dept-overdue-bot"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", closeDeptBlockModal);
+      });
+      const createOverdueListEl = document.getElementById("create-overdue-list");
+      if (createOverdueListEl) {
+        createOverdueListEl.addEventListener("click", (e) => {
+          const btn = e.target.closest(".btn-open-create-overdue-sheet");
+          if (!btn) return;
+          const found = state.sheets.find(s => s.sheetId === btn.dataset.sheetId);
+          if (found) {
+            state.currentDraft = JSON.parse(JSON.stringify(found));
+            state.hrUnlockedSheetId = state.role === "hr" ? found.sheetId : null;
+            renderAll();
+          }
+        });
+      }
       const btnCopyAllOverdue = document.getElementById("btn-copy-all-overdue-line");
       if (btnCopyAllOverdue) {
         btnCopyAllOverdue.addEventListener("click", async () => {
@@ -5384,7 +5642,7 @@
       }
       renderAll();
     });
-    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room", "modal-sig-status"].forEach(mid => {
+    ["modal-cloud-settings", "modal-cross-dept", "modal-hr-pin", "modal-add-emp", "modal-add-dept", "modal-official-print", "modal-confirm", "modal-qr-code", "empsign-loading-overlay", "empsign-success-popup", "global-busy-overlay", "modal-paint-room", "modal-sig-status", "modal-dept-overdue-block"].forEach(mid => {
       const el = document.getElementById(mid);
       if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
     });
