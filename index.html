@@ -1007,6 +1007,7 @@
             <input id="temp-emp-id" type="text" placeholder="รหัสพนักงาน (เช่น 30999)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
             <input id="temp-emp-name" type="text" placeholder="ชื่อ-สกุล (เช่น นาย สมชาย ใจดี)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
           </div>
+          <div id="temp-emp-match-alert" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-2.5 space-y-2"></div>
           <div class="flex flex-wrap items-center gap-2">
             <input id="temp-emp-job" type="text" placeholder="รายละเอียดงาน (ไม่บังคับ)" class="flex-1 min-w-[160px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
             <button id="btn-add-temp-emp" type="button" class="rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 px-4 py-2 transition whitespace-nowrap">เพิ่มเข้าใบโอที</button>
@@ -4617,6 +4618,141 @@
         renderCrossDeptSearch();
         renderCreateView();
       });
+      const normEmpName = (v) => String(v || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+      function findTempEmpMatches(rawId, rawName) {
+        const id = String(rawId || "").trim();
+        const nm = normEmpName(rawName);
+        const byId = id ? state.employees.find(e => String(e.id).trim() === id) : null;
+        const exactNameMatches = nm ? state.employees.filter(e => normEmpName(e.name) === nm) : [];
+        const partialMatches = (!byId && !exactNameMatches.length && nm.length >= 2)
+          ? state.employees.filter(e => normEmpName(e.name).includes(nm)).slice(0, 5)
+          : [];
+        return { byId, exactNameMatches, partialMatches };
+      }
+
+      function addExistingEmpToDraft(emp, jobOverride) {
+        if (!emp) return;
+        if (state.currentDraft.rows.some(r => String(r.id).trim() === String(emp.id).trim())) {
+          showToast(`พนักงาน ${emp.id} — ${emp.name} อยู่ในใบโอทีนี้แล้ว`, "warning");
+          return;
+        }
+        const st = document.getElementById("input-default-start").value || "17:15";
+        const en = document.getElementById("input-default-end").value || "20:15";
+        const curDept = state.currentDraft.dept;
+        state.currentDraft.rows.push({
+          id: emp.id,
+          name: emp.name,
+          homeDept: emp.dept,
+          sigText: emp.sigText || String(emp.name).split(" ").pop(),
+          start: st,
+          end: en,
+          hours: calcHours(st, en),
+          job: jobOverride || emp.defaultJob || `ช่วยงานแผนก ${curDept}`,
+          doOT: true,
+          isCrossDept: emp.dept !== curDept
+        });
+        saveState();
+        document.getElementById("temp-emp-id").value = "";
+        document.getElementById("temp-emp-name").value = "";
+        document.getElementById("temp-emp-job").value = "";
+        updateTempEmpMatchUI();
+        renderCrossDeptSearch();
+        renderCreateView();
+        showToast(`ดึงข้อมูลจริง ${emp.id} — ${emp.name} (${emp.dept}) เพิ่มเข้าใบโอทีแล้ว`, "success");
+      }
+
+      function updateTempEmpMatchUI() {
+        const idEl = document.getElementById("temp-emp-id");
+        const nameEl = document.getElementById("temp-emp-name");
+        const alertBox = document.getElementById("temp-emp-match-alert");
+        const addBtn = document.getElementById("btn-add-temp-emp");
+        const chkMaster = document.getElementById("chk-save-temp-master");
+        if (!idEl || !nameEl || !alertBox || !addBtn) return;
+
+        const rawId = idEl.value.trim();
+        const rawName = nameEl.value.trim();
+        const { byId, exactNameMatches, partialMatches } = findTempEmpMatches(rawId, rawName);
+
+        const matchesToBlock = [];
+        if (byId) matchesToBlock.push(byId);
+        exactNameMatches.forEach(m => {
+          if (!matchesToBlock.some(x => String(x.id) === String(m.id))) matchesToBlock.push(m);
+        });
+
+        if (matchesToBlock.length > 0) {
+          alertBox.className = "rounded-xl border-2 border-rose-300 bg-rose-50 p-2.5 space-y-2";
+          alertBox.innerHTML = `
+            <p class="text-[11px] font-extrabold text-rose-800">⚠️ พบรหัสหรือชื่อนี้ในระบบแล้ว — ไม่สามารถเพิ่มใหม่ซ้ำได้</p>
+            <p class="text-[10px] text-rose-700">กรุณากดใช้ข้อมูลจริงที่ตรงกับระบบด้านล่างเท่านั้น:</p>
+            <div class="space-y-1.5">
+              ${matchesToBlock.map(emp => {
+                const inSheet = state.currentDraft.rows.some(r => String(r.id).trim() === String(emp.id).trim());
+                return `
+                  <div class="bg-white rounded-lg border border-rose-200 px-2.5 py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-900 truncate"><span class="font-mono text-indigo-700">${emp.id}</span> — ${emp.name}</p>
+                      <p class="text-[10px] text-slate-500">แผนก: ${emp.dept}</p>
+                    </div>
+                    ${inSheet
+                      ? `<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">อยู่ในใบนี้แล้ว</span>`
+                      : `<button type="button" data-match-emp-id="${emp.id}" class="btn-use-matched-emp px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shrink-0">เพิ่มเข้าใบโอที</button>`
+                    }
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+          if (chkMaster) { chkMaster.disabled = true; }
+          addBtn.disabled = true;
+          addBtn.className = "rounded-xl bg-slate-300 text-slate-500 text-xs font-bold px-4 py-2 whitespace-nowrap cursor-not-allowed";
+          addBtn.textContent = "มีข้อมูลในระบบแล้ว";
+          return;
+        }
+
+        if (partialMatches.length > 0) {
+          alertBox.className = "rounded-xl border border-amber-300 bg-amber-50 p-2.5 space-y-1.5";
+          alertBox.innerHTML = `
+            <p class="text-[11px] font-bold text-amber-900">พบชื่อใกล้เคียงในระบบ (กดเลือกเพื่อใช้ข้อมูลจริงแทนการเพิ่มใหม่):</p>
+            <div class="space-y-1">
+              ${partialMatches.map(emp => {
+                const inSheet = state.currentDraft.rows.some(r => String(r.id).trim() === String(emp.id).trim());
+                return `
+                  <div class="bg-white rounded-lg border border-amber-200 px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-900 truncate"><span class="font-mono text-indigo-700">${emp.id}</span> — ${emp.name}</p>
+                      <p class="text-[10px] text-slate-500">แผนก: ${emp.dept}</p>
+                    </div>
+                    ${inSheet
+                      ? `<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">อยู่ในใบนี้แล้ว</span>`
+                      : `<button type="button" data-match-emp-id="${emp.id}" class="btn-use-matched-emp px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shrink-0">ใช้ชื่อนี้</button>`
+                    }
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else {
+          alertBox.classList.add("hidden");
+          alertBox.innerHTML = "";
+        }
+
+        if (chkMaster) { chkMaster.disabled = false; }
+        addBtn.disabled = false;
+        addBtn.className = "rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 px-4 py-2 transition whitespace-nowrap";
+        addBtn.textContent = "เพิ่มเข้าใบโอที";
+      }
+
+      document.getElementById("temp-emp-id").addEventListener("input", updateTempEmpMatchUI);
+      document.getElementById("temp-emp-name").addEventListener("input", updateTempEmpMatchUI);
+      document.getElementById("temp-emp-match-alert").addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-use-matched-emp");
+        if (!btn) return;
+        const emp = state.employees.find(x => String(x.id).trim() === String(btn.dataset.matchEmpId).trim());
+        const jobVal = (document.getElementById("temp-emp-job").value || "").trim();
+        addExistingEmpToDraft(emp, jobVal);
+      });
+
       document.getElementById("btn-add-temp-emp").addEventListener("click", async () => {
         const addBtn = document.getElementById("btn-add-temp-emp");
         if (addBtn.disabled) return;
@@ -4628,7 +4764,14 @@
           showToast("กรุณากรอกรหัสและชื่อ-สกุลพนักงาน", "warning");
           return;
         }
-        if (state.currentDraft.rows.some(r => String(r.id) === String(id))) {
+        // Hard block if ID or exact Name already exists in system
+        const { byId, exactNameMatches } = findTempEmpMatches(id, name);
+        if (byId || exactNameMatches.length > 0) {
+          updateTempEmpMatchUI();
+          showToast("มีรหัสหรือชื่อนี้ในระบบแล้ว! กรุณากดใช้ข้อมูลจริงจากระบบที่แสดงขึ้นมาแทนการเพิ่มใหม่", "error");
+          return;
+        }
+        if (state.currentDraft.rows.some(r => String(r.id).trim() === String(id))) {
           showToast("รหัสพนักงานนี้อยู่ในใบโอทีนี้แล้ว", "warning");
           return;
         }
@@ -4639,7 +4782,7 @@
 
         addBtn.disabled = true;
         try {
-          if (saveToMaster && !state.employees.some(e => String(e.id) === String(id))) {
+          if (saveToMaster) {
             const newEmp = { id, name, dept: curDept, defaultJob: finalJob, sigText: name.split(" ").pop() };
             await cloudPost({ action: "add_employee", employee: newEmp }, true);
             state.employees.push(newEmp);
@@ -4658,6 +4801,7 @@
         document.getElementById("temp-emp-id").value = "";
         document.getElementById("temp-emp-name").value = "";
         document.getElementById("temp-emp-job").value = "";
+        updateTempEmpMatchUI();
         document.getElementById("modal-cross-dept").classList.add("hidden");
         document.getElementById("modal-cross-dept").classList.remove("flex");
         showToast(saveToMaster ? `เพิ่ม ${name} เข้าใบโอทีและบันทึกเข้าแผนก ${curDept} แล้ว` : `เพิ่ม ${name} เข้าใบโอทีแล้ว`, "success");
