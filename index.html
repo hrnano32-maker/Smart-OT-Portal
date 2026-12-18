@@ -888,6 +888,15 @@
                 <span id="empsign-paint-status" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800 shrink-0">-</span>
               </div>
 
+              <!-- Pending Unsigned Paint Room Alert -->
+              <div id="empsign-paint-pending-alert" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-bold text-amber-900"></div>
+
+              <!-- Paint Room Date Selector Dropdown -->
+              <div id="empsign-paint-date-wrap" class="space-y-1">
+                <label for="empsign-paint-date-select" id="txt-paint-select-date" class="block text-[11px] font-bold text-slate-600">เลือกวันที่ค่าห้องสีที่ต้องการเซ็นต์:</label>
+                <select id="empsign-paint-date-select" class="w-full rounded-xl border border-fuchsia-300 bg-fuchsia-50/60 px-3 py-2 text-xs font-bold text-fuchsia-950 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"></select>
+              </div>
+
               <div id="empsign-paint-info" class="rounded-2xl bg-fuchsia-50 border border-fuchsia-200 p-3 text-xs text-fuchsia-950 space-y-1"></div>
 
               <div id="empsign-paint-canvas-wrap" class="hidden space-y-2.5">
@@ -4080,23 +4089,76 @@
         paintCard.classList.add("hidden");
       } else {
         paintCard.classList.remove("hidden");
-        // Group by latest date with paint room work
-        const latestPaintDate = myPaintRecs.map(x => x.date).sort((a, b) => b.localeCompare(a))[0];
-        const dateRecs = myPaintRecs.filter(x => x.date === latestPaintDate);
-        const slotsText = dateRecs.map(x => `${x.slot} น. (1 งาน)`).join(" + ");
+
+        // Group records by unique date, sort unsigned dates FIRST (newest unsigned first, then newest signed first)
+        const paintByDateMap = new Map();
+        myPaintRecs.forEach(pr => {
+          if (!paintByDateMap.has(pr.date)) paintByDateMap.set(pr.date, []);
+          paintByDateMap.get(pr.date).push(pr);
+        });
+        const paintDatesSorted = Array.from(paintByDateMap.keys()).sort((a, b) => {
+          const aSigned = !!(state.mobileSignatures && state.mobileSignatures[`PAINT|${a}|${emp.id}`]);
+          const bSigned = !!(state.mobileSignatures && state.mobileSignatures[`PAINT|${b}|${emp.id}`]);
+          if (aSigned !== bSigned) return aSigned ? 1 : -1;
+          return b.localeCompare(a);
+        });
+
+        const unsignedPaintDates = paintDatesSorted.filter(dt => !(state.mobileSignatures && state.mobileSignatures[`PAINT|${dt}|${emp.id}`]));
+        const pendingAlertEl = document.getElementById("empsign-paint-pending-alert");
+        if (pendingAlertEl) {
+          if (unsignedPaintDates.length > 0) {
+            pendingAlertEl.classList.remove("hidden");
+            pendingAlertEl.textContent = state.lang === "my"
+              ? `⏳ လက်မှတ်မထိုးရသေးသော ဆေးခန်းကြေး (${unsignedPaintDates.length}) ရက် ကျန်ရှိနေပါသည် — ရက်စွဲရွေးပြီး လက်မှတ်ထိုးပါ`
+              : `⏳ ค้างเซ็นต์ค่าห้องสี ${unsignedPaintDates.length} วัน — เลือกวันที่จากรายการด้านล่างเพื่อเซ็นต์ให้ครบ`;
+          } else {
+            pendingAlertEl.classList.add("hidden");
+          }
+        }
+
+        // Preserve selected date if it still exists for this employee; otherwise pick first unsigned (or latest)
+        let selectedPaintDate = state.activePaintSignDate;
+        if (!selectedPaintDate || !paintByDateMap.has(selectedPaintDate)) {
+          selectedPaintDate = paintDatesSorted[0];
+          state.activePaintSignDate = selectedPaintDate;
+        }
+
+        // Populate Dropdown with all Paint Room dates (unsigned first)
+        const paintDateSel = document.getElementById("empsign-paint-date-select");
+        const paintDateLbl = document.getElementById("txt-paint-select-date");
+        if (paintDateLbl) {
+          paintDateLbl.textContent = state.lang === "my"
+            ? "လက်မှတ်ထိုးမည့် ဆေးခန်းကြေး ရက်စွဲရွေးပါ:"
+            : "เลือกวันที่ค่าห้องสีที่ต้องการเซ็นต์:";
+        }
+        if (paintDateSel) {
+          paintDateSel.innerHTML = paintDatesSorted.map(dt => {
+            const recs = paintByDateMap.get(dt) || [];
+            const isSig = !!(state.mobileSignatures && state.mobileSignatures[`PAINT|${dt}|${emp.id}`]);
+            const jobTotal = recs.reduce((sum, r) => sum + (Number(r.jobs) || 1), 0);
+            const tag = isSig
+              ? (state.lang === "my" ? "✓ လက်မှတ်ထိုးပြီး" : "✓ เซ็นต์แล้ว")
+              : (state.lang === "my" ? "⏳ လက်မှတ်မထိုးရသေး" : "⏳ ยังไม่เซ็นต์");
+            return `<option value="${dt}" ${dt === selectedPaintDate ? "selected" : ""}>${tag} — ${formatThaiDate(dt)} (${jobTotal} งาน)</option>`;
+          }).join("");
+        }
+
+        const dateRecs = paintByDateMap.get(selectedPaintDate) || [];
+        const totalJobsForDate = dateRecs.reduce((sum, r) => sum + (Number(r.jobs) || 1), 0);
+        const slotsText = dateRecs.map(x => `${x.slot} น. (${Number(x.jobs) || 1} งาน)`).join(" + ");
         document.getElementById("empsign-paint-info").innerHTML = `
           <div class="flex justify-between font-bold">
-            <span>วันที่ ${formatThaiDate(latestPaintDate)}</span>
-            <span class="text-fuchsia-700">รวม ${dateRecs.length} งาน</span>
+            <span>วันที่ ${formatThaiDate(selectedPaintDate)}</span>
+            <span class="text-fuchsia-700">รวม ${totalJobsForDate} งาน</span>
           </div>
           <p class="text-[11px] text-fuchsia-800">ช่วงเวลา: <strong>${slotsText}</strong></p>
         `;
-        const pSigKey = `PAINT|${latestPaintDate}|${emp.id}`;
+        const pSigKey = `PAINT|${selectedPaintDate}|${emp.id}`;
         const existingPaintSig = state.mobileSignatures[pSigKey];
         const pStatus = document.getElementById("empsign-paint-status");
         const pCanvasWrap = document.getElementById("empsign-paint-canvas-wrap");
         const pSignedPreview = document.getElementById("empsign-paint-signed-preview");
-        paintCard.dataset.paintDate = latestPaintDate;
+        paintCard.dataset.paintDate = selectedPaintDate;
 
         if (existingPaintSig) {
           pStatus.textContent = t("statusSigned");
@@ -5172,12 +5234,22 @@
         renderAll();
       });
 
-      // Employee Mobile Paint Room Signing Buttons
+      // Employee Mobile Paint Room Date Selector & Signing Buttons
+      const paintDateSelEl = document.getElementById("empsign-paint-date-select");
+      if (paintDateSelEl) {
+        paintDateSelEl.addEventListener("change", (e) => {
+          state.activePaintSignDate = e.target.value;
+          renderEmpSignView();
+        });
+      }
       document.getElementById("btn-clear-paint-sigpad").addEventListener("click", clearPaintSignaturePad);
       document.getElementById("btn-resign-paint").addEventListener("click", () => {
         if (!state.activeEmpSignId) return;
         const pDate = document.getElementById("empsign-paint-card").dataset.paintDate;
-        if (pDate) delete state.mobileSignatures[`PAINT|${pDate}|${state.activeEmpSignId}`];
+        if (pDate) {
+          delete state.mobileSignatures[`PAINT|${pDate}|${state.activeEmpSignId}`];
+          state.activePaintSignDate = pDate;
+        }
         saveState();
         renderEmpSignView();
       });
@@ -5200,6 +5272,8 @@
         try {
           await cloudPost({ action: "save_signature", date: `PAINT|${pDate}`, empId: state.activeEmpSignId, dataUrl, signedAt: nowIso }, true);
           state.mobileSignatures[`PAINT|${pDate}|${state.activeEmpSignId}`] = { dataUrl, signedAt: nowIso };
+          // Auto-jump to next unsigned Paint Room date if any remain
+          state.activePaintSignDate = null;
           saveState();
           renderEmpSignView();
           const pop = document.getElementById("empsign-success-popup");
