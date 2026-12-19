@@ -1577,11 +1577,17 @@
 
     function getDeptOverdueUnsigned(dept) {
       if (!dept) return { list: [], lineText: "" };
+      // Wait for live Google Sheets data before flagging or blocking overdue OT!
+      if (state.gasUrl && !state.cloudLoaded) return { list: [], lineText: "" };
+      const DEMO_SHEET_IDS = new Set([
+        "OT-20261107-QA", "OT-20261111-ASSY", "OT-20261111-4W",
+        "OT-20261116-CNC", "OT-20261116-MC", "OT-20261125-STORE"
+      ]);
       const todayIso = getLocalTodayIso();
       const todayMs = new Date(todayIso + "T00:00:00").getTime();
       const list = [];
       (state.sheets || []).forEach(s => {
-        if (!s || s.dept !== dept || !s.date || s.date >= todayIso) return;
+        if (!s || DEMO_SHEET_IDS.has(s.sheetId) || s.dept !== dept || !s.date || s.date >= todayIso) return;
         const sheetMs = new Date(s.date + "T00:00:00").getTime();
         const daysLate = Math.max(1, Math.round((todayMs - sheetMs) / 86400000));
         (s.rows || []).forEach(r => {
@@ -1763,6 +1769,7 @@
       gasUrl: DEFAULT_GAS_URL,
       cloudConnected: false,
       isSyncing: false,
+      cloudLoaded: false,
       payTypeMap: {}, // { empId: "daily" | "monthly" }
       customDepartments: [],
       editingEmpId: null,
@@ -1819,7 +1826,14 @@
           if (Array.isArray(parsed.sheets) && parsed.sheets.length) state.sheets = parsed.sheets;
         }
       } catch (e) {}
-      if (!state.sheets.length) {
+      const DEMO_SHEET_IDS = new Set([
+        "OT-20261107-QA", "OT-20261111-ASSY", "OT-20261111-4W",
+        "OT-20261116-CNC", "OT-20261116-MC", "OT-20261125-STORE"
+      ]);
+      if (state.gasUrl && state.sheets.length) {
+        state.sheets = state.sheets.filter(sh => sh && !DEMO_SHEET_IDS.has(sh.sheetId));
+      }
+      if (!state.sheets.length && !state.gasUrl) {
         state.sheets = createInitialSheets(state.employees);
       }
     }
@@ -1833,6 +1847,7 @@
         const data = await res.json();
         if (data && data.ok) {
           state.cloudConnected = true;
+          state.cloudLoaded = true;
           if (Array.isArray(data.employees) && data.employees.length) {
             state.employees = dedupeEmployees(data.employees);
             if (state.currentDraft && state.currentDraft.status === "draft") {
@@ -1840,7 +1855,11 @@
             }
           }
           if (Array.isArray(data.sheets)) {
-            state.sheets = data.sheets.map(sh => ({
+            const DEMO_SHEET_IDS_GET = new Set([
+              "OT-20261107-QA", "OT-20261111-ASSY", "OT-20261111-4W",
+              "OT-20261116-CNC", "OT-20261116-MC", "OT-20261125-STORE"
+            ]);
+            state.sheets = data.sheets.filter(sh => sh && !DEMO_SHEET_IDS_GET.has(sh.sheetId)).map(sh => ({
               ...sh,
               checker: sh.checker || state.checkerMap[sh.sheetId] || "",
               date: normalizeDateStr(sh.date),
@@ -2869,8 +2888,13 @@
         }
       }
       const overdueItems = [];
+      const DEMO_SHEET_IDS_SUM = new Set([
+        "OT-20261107-QA", "OT-20261111-ASSY", "OT-20261111-4W",
+        "OT-20261116-CNC", "OT-20261116-MC", "OT-20261125-STORE"
+      ]);
       matchedSheets.forEach(({ sheet: s, activeRows }) => {
-        if (!s.date || s.date >= todayLocalIso) return;
+        if (DEMO_SHEET_IDS_SUM.has(s.sheetId) || !s.date || s.date >= todayLocalIso) return;
+        if (state.gasUrl && !state.cloudLoaded) return;
         const sheetMs = new Date(s.date + "T00:00:00").getTime();
         const daysLate = Math.max(1, Math.round((todayMidnightMs - sheetMs) / 86400000));
         activeRows.forEach(r => {
